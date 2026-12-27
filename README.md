@@ -1,6 +1,6 @@
 # SLF Halaqah Tracker v2 (ซะละฟี ฮลก อ่านหนังสือ)
 
-🌐 **Live Web App:** https://halaqah-tracker.vercel.app
+🌐 **Live Web App:** https://halaqah-tracker-azure.vercel.app
 
 Rebuilt with **Next.js 15 + TypeScript + Tailwind CSS v4 + Vercel Blob** for fast, stable mobile/desktop operations, instant slip upload, and full Admin CRUD — migrated directly from Google Sheets (`HLQ - ซะละฟี ฮลก อ่านหนังสือ`).
 
