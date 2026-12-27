@@ -51,7 +51,7 @@ export function StatsChart({ pastSessions, isDark }: StatsChartProps) {
   return (
     <section className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-base font-bold text-emerald-950 dark:text-emerald-300">
+        <h2 className="text-base font-semibold text-emerald-950 dark:text-emerald-300">
           สถิติย้อนหลัง
         </h2>
         <select

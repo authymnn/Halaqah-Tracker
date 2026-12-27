@@ -992,13 +992,13 @@ export function AdminWorkspace({
         <div>
           <div className="flex items-center gap-2">
             <Shield className="h-5 w-5 text-emerald-600" />
-            <h2 className="text-lg font-bold text-emerald-950 dark:text-emerald-300">
+            <h2 className="text-lg font-semibold text-emerald-950 dark:text-emerald-300">
               ระบบจัดการแอดมิน
             </h2>
           </div>
           <p className="text-xs text-slate-500 dark:text-neutral-400">
             ผู้ดูแล:{" "}
-            <span className="font-bold text-amber-600 dark:text-amber-400">
+            <span className="font-medium text-amber-600 dark:text-amber-400">
               {adminUser.nickname} ({adminUser.memberId})
             </span>{" "}
             • โหมดจัดเก็บ:{" "}
@@ -1016,7 +1016,7 @@ export function AdminWorkspace({
           <button
             type="button"
             onClick={() => void onLogout()}
-            className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400"
+            className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-400"
           >
             <LogOut className="h-3.5 w-3.5" />
             ออก
@@ -1039,7 +1039,7 @@ export function AdminWorkspace({
             key={id}
             type="button"
             onClick={() => setTab(id)}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-medium transition ${
               tab === id
                 ? "bg-emerald-800 text-white shadow-sm"
                 : "border border-slate-200 bg-white text-slate-600 hover:border-emerald-300 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
@@ -1076,7 +1076,7 @@ export function AdminWorkspace({
                   <button
                     type="button"
                     onClick={() => void openWrapUpForSession(selectedSessionId)}
-                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-emerald-950 shadow-sm hover:bg-amber-600"
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-medium text-emerald-950 shadow-sm hover:bg-amber-600"
                   >
                     <CheckCircle2 className="h-4 w-4" />
                     สรุปผลรอบนี้
@@ -1088,7 +1088,7 @@ export function AdminWorkspace({
             <div className="mb-3 grid grid-cols-3 gap-2 text-center">
               <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-neutral-800/70">
                 <p className="text-[10px] font-semibold text-slate-500">ลงชื่อ</p>
-                <p className="text-lg font-extrabold text-slate-800 dark:text-white">
+                <p className="text-lg font-semibold text-slate-800 dark:text-white">
                   {attendees.length}
                 </p>
               </div>
@@ -1096,7 +1096,7 @@ export function AdminWorkspace({
                 <p className="text-[10px] font-semibold text-amber-700 dark:text-amber-400">
                   แนบสลิปแล้ว
                 </p>
-                <p className="text-lg font-extrabold text-amber-700 dark:text-amber-400">
+                <p className="text-lg font-semibold text-amber-700 dark:text-amber-400">
                   {attendees.filter((a) => a.slipUrl).length}
                 </p>
               </div>
@@ -1104,7 +1104,7 @@ export function AdminWorkspace({
                 <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
                   เช็คมาจริง
                 </p>
-                <p className="text-lg font-extrabold text-emerald-700 dark:text-emerald-400">
+                <p className="text-lg font-semibold text-emerald-700 dark:text-emerald-400">
                   {attendees.filter((a) => a.attended).length}
                 </p>
               </div>
@@ -1129,7 +1129,7 @@ export function AdminWorkspace({
                   type="button"
                   disabled={!walkInMemberId || addingWalkIn}
                   onClick={() => void handleAddWalkIn()}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-emerald-700 px-3 py-2 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
                 >
                   {addingWalkIn ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1142,7 +1142,7 @@ export function AdminWorkspace({
               <button
                 type="button"
                 onClick={() => void handleCheckAllWithSlip()}
-                className="inline-flex shrink-0 items-center justify-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                className="inline-flex shrink-0 items-center justify-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
               >
                 <CheckCheck className="h-3.5 w-3.5" />
                 เช็คชื่อคนที่มีสลิปทั้งหมด
@@ -1191,7 +1191,7 @@ export function AdminWorkspace({
                       className="min-w-0 flex-1 cursor-pointer"
                       onClick={() => void toggleAttendance(row)}
                     >
-                      <p className="truncate text-xs font-bold text-slate-800 dark:text-neutral-100">
+                      <p className="truncate text-xs font-medium text-slate-800 dark:text-neutral-100">
                         {row.name}
                       </p>
                       <p className="truncate text-[10px] text-slate-500 dark:text-neutral-400">
@@ -1206,7 +1206,7 @@ export function AdminWorkspace({
                           onClick={() =>
                             onPreviewImage(row.slipUrl, `สลิปของ ${row.name}`)
                           }
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-300"
+                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2 py-1 text-[11px] font-medium text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-300"
                           title="ดูสลิป"
                         >
                           <Receipt className="h-3.5 w-3.5" />
@@ -1252,13 +1252,13 @@ export function AdminWorkspace({
       {tab === "sessions" && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-700 dark:text-neutral-200">
+            <h3 className="text-sm font-semibold text-slate-700 dark:text-neutral-200">
               จัดการรอบฮาลาเกาะห์ทั้งหมด ({data.allSessions.length} รอบ)
             </h3>
             <button
               type="button"
               onClick={() => setShowCreateForm((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-900"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-medium text-white shadow-sm hover:bg-emerald-900"
             >
               <CalendarPlus className="h-4 w-4" />
               {showCreateForm ? "ซ่อนฟอร์ม" : "สร้างรอบใหม่"}
@@ -1270,7 +1270,7 @@ export function AdminWorkspace({
               onSubmit={handleCreateSession}
               className="space-y-3 rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm dark:border-emerald-900/60 dark:bg-neutral-900"
             >
-              <h4 className="text-sm font-bold text-emerald-900 dark:text-emerald-300">
+              <h4 className="text-sm font-semibold text-emerald-900 dark:text-emerald-300">
                 สร้างฮาลาเกาะห์รอบใหม่
               </h4>
               <div className="grid grid-cols-2 gap-3">
@@ -1283,7 +1283,7 @@ export function AdminWorkspace({
                     required
                     value={newNo}
                     onChange={(e) => setNewNo(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold outline-none focus:border-emerald-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium outline-none focus:border-emerald-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                   />
                 </div>
                 <div>
@@ -1373,7 +1373,7 @@ export function AdminWorkspace({
               <button
                 type="submit"
                 disabled={creatingSession}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 py-2.5 text-sm font-bold text-white hover:bg-emerald-900 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 py-2.5 text-sm font-medium text-white hover:bg-emerald-900 disabled:opacity-60"
               >
                 {creatingSession && <Loader2 className="h-4 w-4 animate-spin" />}
                 สร้างฮาลาเกาะห์ครั้งที่ {newNo}
@@ -1391,11 +1391,11 @@ export function AdminWorkspace({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-base font-bold text-emerald-950 dark:text-emerald-300">
+                      <span className="text-base font-medium text-emerald-950 dark:text-emerald-300">
                         ครั้งที่ {s.id}
                       </span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
                           s.isWrappedUp
                             ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300"
                             : "bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300"
@@ -1424,7 +1424,7 @@ export function AdminWorkspace({
                       <button
                         type="button"
                         onClick={() => void openWrapUpForSession(s.id)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1.5 text-xs font-bold text-emerald-950 hover:bg-amber-600"
+                        className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1.5 text-xs font-medium text-emerald-950 hover:bg-amber-600"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         สรุปผล
@@ -1470,7 +1470,7 @@ export function AdminWorkspace({
       {tab === "finance" && (
         <div className="space-y-4">
           <div className="rounded-2xl border border-emerald-900/10 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
-            <label className="mb-1.5 block text-xs font-bold text-slate-600 dark:text-neutral-400">
+            <label className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-neutral-400">
               กรองตามรอบฮาลาเกาะห์
             </label>
             <select
@@ -1488,7 +1488,7 @@ export function AdminWorkspace({
 
             {financeSessionSummary && (
               <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 dark:border-emerald-900/60 dark:bg-emerald-950/30">
-                <p className="text-xs font-bold text-emerald-900 dark:text-emerald-300">
+                <p className="text-xs font-medium text-emerald-900 dark:text-emerald-300">
                   คำนวณรายรับจากผู้แนบสลิป (ครั้งที่ {financeSessionSummary.id})
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
@@ -1505,7 +1505,7 @@ export function AdminWorkspace({
                       type="number"
                       value={feePerPerson}
                       onChange={(e) => setFeePerPerson(e.target.value)}
-                      className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center font-bold dark:border-neutral-700 dark:bg-neutral-800"
+                      className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center font-medium dark:border-neutral-700 dark:bg-neutral-800"
                     />
                     บาท
                   </span>
@@ -1524,7 +1524,7 @@ export function AdminWorkspace({
                   type="button"
                   disabled={savingFin}
                   onClick={() => void handleSaveConfirmedFeeIncome()}
-                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 py-2 text-xs font-bold text-white hover:bg-emerald-900 disabled:opacity-60"
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 py-2 text-xs font-medium text-white hover:bg-emerald-900 disabled:opacity-60"
                 >
                   <Save className="h-3.5 w-3.5" />
                   บันทึก/อัปเดตรายรับจากสลิปรอบนี้
@@ -1538,14 +1538,14 @@ export function AdminWorkspace({
             onSubmit={handleAddFinance}
             className="space-y-3 rounded-2xl border border-amber-200/80 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900"
           >
-            <h4 className="text-sm font-bold text-emerald-950 dark:text-emerald-300">
+            <h4 className="text-sm font-semibold text-emerald-950 dark:text-emerald-300">
               บันทึกรายรับอื่น / รายจ่าย
             </h4>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setFinType("รายจ่าย")}
-                className={`rounded-xl py-2 text-xs font-bold transition ${
+                className={`rounded-xl py-2 text-xs font-medium transition ${
                   finType === "รายจ่าย"
                     ? "bg-rose-600 text-white"
                     : "border border-slate-200 bg-slate-50 text-slate-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
@@ -1556,7 +1556,7 @@ export function AdminWorkspace({
               <button
                 type="button"
                 onClick={() => setFinType("รายรับ")}
-                className={`rounded-xl py-2 text-xs font-bold transition ${
+                className={`rounded-xl py-2 text-xs font-medium transition ${
                   finType === "รายรับ"
                     ? "bg-emerald-700 text-white"
                     : "border border-slate-200 bg-slate-50 text-slate-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
@@ -1597,7 +1597,7 @@ export function AdminWorkspace({
             <button
               type="submit"
               disabled={savingFin}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 py-2.5 text-sm font-bold text-emerald-950 shadow-sm hover:bg-amber-600 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 py-2.5 text-sm font-medium text-emerald-950 shadow-sm hover:bg-amber-600 disabled:opacity-60"
             >
               {savingFin && <Loader2 className="h-4 w-4 animate-spin" />}
               บันทึกรายการ
@@ -1606,7 +1606,7 @@ export function AdminWorkspace({
 
           {/* Finance Ledger List */}
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
-            <h4 className="mb-3 text-sm font-bold text-slate-800 dark:text-neutral-200">
+            <h4 className="mb-3 text-sm font-semibold text-slate-800 dark:text-neutral-200">
               รายการการเงิน ({financeRecords.length} รายการ)
             </h4>
             {loadingFin ? (
@@ -1627,7 +1627,7 @@ export function AdminWorkspace({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         <span
-                          className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
                             rec.type === "รายรับ"
                               ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300"
                               : "bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300"
@@ -1635,7 +1635,7 @@ export function AdminWorkspace({
                         >
                           {rec.type}
                         </span>
-                        <span className="truncate text-xs font-bold text-slate-800 dark:text-neutral-100">
+                        <span className="truncate text-xs font-medium text-slate-800 dark:text-neutral-100">
                           {rec.itemName}
                         </span>
                       </div>
@@ -1645,7 +1645,7 @@ export function AdminWorkspace({
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
                       <span
-                        className={`text-sm font-extrabold ${
+                        className={`text-sm font-semibold ${
                           rec.type === "รายรับ"
                             ? "text-emerald-700 dark:text-emerald-400"
                             : "text-rose-600 dark:text-rose-400"
@@ -1710,7 +1710,7 @@ export function AdminWorkspace({
             <button
               type="button"
               onClick={() => setAddingMember((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-900"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-3.5 py-2 text-xs font-medium text-white hover:bg-emerald-900"
             >
               <UserPlus className="h-4 w-4" />
               เพิ่มสมาชิก
@@ -1722,7 +1722,7 @@ export function AdminWorkspace({
               onSubmit={handleAdminAddMember}
               className="space-y-2.5 rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900"
             >
-              <h4 className="text-sm font-bold text-emerald-900 dark:text-emerald-300">
+              <h4 className="text-sm font-semibold text-emerald-900 dark:text-emerald-300">
                 เพิ่มสมาชิกใหม่
               </h4>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -1783,7 +1783,7 @@ export function AdminWorkspace({
               </div>
               <button
                 type="submit"
-                className="w-full rounded-xl bg-emerald-800 py-2 text-xs font-bold text-white hover:bg-emerald-900"
+                className="w-full rounded-xl bg-emerald-800 py-2 text-xs font-medium text-white hover:bg-emerald-900"
               >
                 บันทึกสมาชิกใหม่
               </button>
@@ -1791,7 +1791,7 @@ export function AdminWorkspace({
           )}
 
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
-            <h4 className="mb-3 text-sm font-bold text-slate-700 dark:text-neutral-200">
+            <h4 className="mb-3 text-sm font-semibold text-slate-700 dark:text-neutral-200">
               รายชื่อสมาชิกทั้งหมด ({filteredMembers.length} คน)
             </h4>
             {loadingMembers ? (
@@ -1807,14 +1807,14 @@ export function AdminWorkspace({
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700 dark:bg-neutral-700 dark:text-neutral-200">
+                        <span className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-700 dark:bg-neutral-700 dark:text-neutral-200">
                           {m.id}
                         </span>
-                        <span className="truncate text-xs font-bold text-slate-800 dark:text-white">
+                        <span className="truncate text-xs font-medium text-slate-800 dark:text-white">
                           {m.nickname || m.name}
                         </span>
                         {m.isAdmin && (
-                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
                             <KeyRound className="h-2.5 w-2.5" />
                             Admin
                           </span>
@@ -1871,7 +1871,7 @@ export function AdminWorkspace({
             onSubmit={handleSaveSettings}
             className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-neutral-800 dark:bg-neutral-900"
           >
-            <h4 className="text-sm font-bold text-emerald-950 dark:text-emerald-300">
+            <h4 className="text-sm font-semibold text-emerald-950 dark:text-emerald-300">
               ข้อมูลบัญชีธนาคาร & QR Code รับโอน
             </h4>
 
@@ -1944,7 +1944,7 @@ export function AdminWorkspace({
 
             <hr className="border-slate-100 dark:border-neutral-800" />
 
-            <h4 className="text-sm font-bold text-emerald-950 dark:text-emerald-300">
+            <h4 className="text-sm font-semibold text-emerald-950 dark:text-emerald-300">
               การแจ้งเตือน Telegram & Google Sheet Mirror
             </h4>
 
@@ -2029,7 +2029,7 @@ export function AdminWorkspace({
             <button
               type="submit"
               disabled={savingSettings}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 py-2.5 text-sm font-bold text-white hover:bg-emerald-900 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 py-2.5 text-sm font-medium text-white hover:bg-emerald-900 disabled:opacity-60"
             >
               {savingSettings ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -2046,7 +2046,7 @@ export function AdminWorkspace({
               type="button"
               disabled={testingTg}
               onClick={() => void handleSettingsAction("test_telegram")}
-              className="flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-xs font-bold text-emerald-800 shadow-sm hover:bg-emerald-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-emerald-300"
+              className="flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-xs font-medium text-emerald-800 shadow-sm hover:bg-emerald-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-emerald-300"
             >
               <Send className="h-4 w-4" />
               ทดสอบส่ง Telegram
@@ -2055,7 +2055,7 @@ export function AdminWorkspace({
               type="button"
               disabled={testingTg}
               onClick={() => void handleSettingsAction("run_daily_reminder")}
-              className="flex items-center justify-center gap-2 rounded-xl border border-amber-200 bg-white px-4 py-3 text-xs font-bold text-amber-700 shadow-sm hover:bg-amber-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-amber-300"
+              className="flex items-center justify-center gap-2 rounded-xl border border-amber-200 bg-white px-4 py-3 text-xs font-medium text-amber-700 shadow-sm hover:bg-amber-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-amber-300"
             >
               <BellRing className="h-4 w-4" />
               รันแจ้งเตือนรายวันตอนนี้
@@ -2063,7 +2063,7 @@ export function AdminWorkspace({
             <button
               type="button"
               onClick={handleExportSessionsCsv}
-              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200"
+              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200"
             >
               <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
               ส่งออก CSV สรุปรอบทั้งหมด
@@ -2071,7 +2071,7 @@ export function AdminWorkspace({
             <button
               type="button"
               onClick={() => void handleSettingsAction("export_backup")}
-              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200"
+              className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200"
             >
               <Download className="h-4 w-4 text-amber-600" />
               ดาวน์โหลดสำรองข้อมูล (JSON)
@@ -2094,7 +2094,7 @@ export function AdminWorkspace({
           >
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-neutral-800">
               <div>
-                <h3 className="text-lg font-bold text-emerald-950 dark:text-emerald-300">
+                <h3 className="text-lg font-semibold text-emerald-950 dark:text-emerald-300">
                   สรุปผลฮาลาเกาะห์ ครั้งที่ {wrapUpSessionId}
                 </h3>
                 <p className="text-[11px] text-slate-500">
@@ -2122,7 +2122,7 @@ export function AdminWorkspace({
                 <div className="flex-1 space-y-3 overflow-y-auto p-5">
                   {/* 1. Date & Time */}
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-neutral-800 dark:bg-neutral-800/50">
-                    <p className="mb-2 text-xs font-bold text-emerald-800 dark:text-emerald-400">
+                    <p className="mb-2 text-xs font-medium text-emerald-800 dark:text-emerald-400">
                       1. วันที่และเวลา
                     </p>
                     <div className="grid grid-cols-3 gap-2">
@@ -2158,7 +2158,7 @@ export function AdminWorkspace({
 
                   {/* 2. Book & Pages */}
                   <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-neutral-800 dark:bg-neutral-800/50">
-                    <p className="text-xs font-bold text-emerald-800 dark:text-emerald-400">
+                    <p className="text-xs font-medium text-emerald-800 dark:text-emerald-400">
                       2. หนังสือและหน้าที่อ่าน
                     </p>
                     <input
@@ -2183,7 +2183,7 @@ export function AdminWorkspace({
                     />
                     <div className="grid grid-cols-3 gap-2">
                       <div>
-                        <label className="text-[10px] font-bold text-slate-500">
+                        <label className="text-[10px] font-medium text-slate-500">
                           หน้าเริ่ม *
                         </label>
                         <input
@@ -2193,11 +2193,11 @@ export function AdminWorkspace({
                           onChange={(e) =>
                             setWuForm((f) => ({ ...f, startPage: e.target.value }))
                           }
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-center text-sm font-bold dark:border-neutral-700 dark:bg-neutral-900"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-center text-sm font-medium dark:border-neutral-700 dark:bg-neutral-900"
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] font-bold text-slate-500">
+                        <label className="text-[10px] font-medium text-slate-500">
                           หน้าจบ *
                         </label>
                         <input
@@ -2207,14 +2207,14 @@ export function AdminWorkspace({
                           onChange={(e) =>
                             setWuForm((f) => ({ ...f, endPage: e.target.value }))
                           }
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-center text-sm font-bold dark:border-neutral-700 dark:bg-neutral-900"
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-center text-sm font-medium dark:border-neutral-700 dark:bg-neutral-900"
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] font-bold text-slate-500">
+                        <label className="text-[10px] font-medium text-slate-500">
                           รวมหน้า
                         </label>
-                        <div className="rounded-lg border border-emerald-200 bg-emerald-50 py-1.5 text-center text-sm font-extrabold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+                        <div className="rounded-lg border border-emerald-200 bg-emerald-50 py-1.5 text-center text-sm font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
                           {wuTotalPages || "-"}
                         </div>
                       </div>
@@ -2224,10 +2224,10 @@ export function AdminWorkspace({
                   {/* 3. Attendance Check */}
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-neutral-800 dark:bg-neutral-800/50">
                     <div className="mb-2 flex items-center justify-between">
-                      <p className="text-xs font-bold text-emerald-800 dark:text-emerald-400">
+                      <p className="text-xs font-medium text-emerald-800 dark:text-emerald-400">
                         3. ยืนยันรายชื่อคนมาจริง
                       </p>
-                      <span className="text-xs font-bold text-amber-600">
+                      <span className="text-xs font-medium text-amber-600">
                         {wuAttendees.filter((a) => a.attended).length} /{" "}
                         {wuAttendees.length} คน
                       </span>
@@ -2265,13 +2265,13 @@ export function AdminWorkspace({
 
                   {/* 4. Finance Summary */}
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/25">
-                    <p className="mb-2 text-xs font-bold text-emerald-900 dark:text-emerald-300">
+                    <p className="mb-2 text-xs font-medium text-emerald-900 dark:text-emerald-300">
                       4. สรุปการเงินรอบนี้
                     </p>
                     <div className="grid grid-cols-3 gap-2 text-center text-xs">
                       <div className="rounded-lg bg-white p-2 dark:bg-neutral-900">
                         <p className="text-[10px] text-slate-500">ยอดยกมา+รับ</p>
-                        <p className="font-extrabold text-emerald-700 dark:text-emerald-400">
+                        <p className="font-semibold text-emerald-700 dark:text-emerald-400">
                           ฿
                           {(
                             wuFinance.prevBalance + wuRoundIncome
@@ -2280,13 +2280,13 @@ export function AdminWorkspace({
                       </div>
                       <div className="rounded-lg bg-white p-2 dark:bg-neutral-900">
                         <p className="text-[10px] text-slate-500">รายจ่าย</p>
-                        <p className="font-extrabold text-rose-600 dark:text-rose-400">
+                        <p className="font-semibold text-rose-600 dark:text-rose-400">
                           ฿{wuRoundExpense.toLocaleString()}
                         </p>
                       </div>
                       <div className="rounded-lg bg-white p-2 dark:bg-neutral-900">
                         <p className="text-[10px] text-slate-500">คงเหลือยกไป</p>
-                        <p className="font-extrabold text-amber-600 dark:text-amber-400">
+                        <p className="font-semibold text-amber-600 dark:text-amber-400">
                           ฿{wuNetBalance.toLocaleString()}
                         </p>
                       </div>
@@ -2326,7 +2326,7 @@ export function AdminWorkspace({
                   <button
                     type="submit"
                     disabled={wuSubmitting}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 py-3 text-sm font-bold text-emerald-950 shadow-md hover:bg-amber-600 disabled:opacity-60"
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 py-3 text-sm font-medium text-emerald-950 shadow-md hover:bg-amber-600 disabled:opacity-60"
                   >
                     {wuSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
                     บันทึกและสรุปผลฮาลาเกาะห์
@@ -2352,7 +2352,7 @@ export function AdminWorkspace({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5 dark:border-neutral-800">
-              <h3 className="text-base font-bold text-emerald-950 dark:text-emerald-300">
+              <h3 className="text-base font-semibold text-emerald-950 dark:text-emerald-300">
                 แก้ไขข้อมูล ครั้งที่ {editingSession.id}
               </h3>
               <button
@@ -2526,7 +2526,7 @@ export function AdminWorkspace({
               <button
                 type="submit"
                 disabled={editSaving}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 py-2.5 text-sm font-bold text-white hover:bg-emerald-900 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 py-2.5 text-sm font-medium text-white hover:bg-emerald-900 disabled:opacity-60"
               >
                 {editSaving && <Loader2 className="h-4 w-4 animate-spin" />}
                 บันทึกการแก้ไข
@@ -2550,7 +2550,7 @@ export function AdminWorkspace({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-emerald-950 dark:text-emerald-300">
+              <h3 className="text-base font-semibold text-emerald-950 dark:text-emerald-300">
                 แก้ไขรายการการเงิน
               </h3>
               <button
@@ -2622,7 +2622,7 @@ export function AdminWorkspace({
             <button
               type="submit"
               disabled={savingFin}
-              className="w-full rounded-xl bg-emerald-800 py-2.5 text-sm font-bold text-white hover:bg-emerald-900"
+              className="w-full rounded-xl bg-emerald-800 py-2.5 text-sm font-medium text-white hover:bg-emerald-900"
             >
               บันทึกการแก้ไข
             </button>
@@ -2644,7 +2644,7 @@ export function AdminWorkspace({
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-emerald-950 dark:text-emerald-300">
+              <h3 className="text-base font-semibold text-emerald-950 dark:text-emerald-300">
                 แก้ไขสมาชิก {editingMember.id}
               </h3>
               <button
@@ -2716,7 +2716,7 @@ export function AdminWorkspace({
             )}
             <button
               type="submit"
-              className="w-full rounded-xl bg-emerald-800 py-2.5 text-sm font-bold text-white hover:bg-emerald-900"
+              className="w-full rounded-xl bg-emerald-800 py-2.5 text-sm font-medium text-white hover:bg-emerald-900"
             >
               บันทึกข้อมูลสมาชิก
             </button>

@@ -187,7 +187,7 @@ export function RegistrationModal({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-neutral-800">
           <div>
-            <h3 className="text-lg font-bold text-emerald-950 dark:text-emerald-300">
+            <h3 className="text-lg font-semibold text-emerald-950 dark:text-emerald-300">
               ลงชื่อเข้าร่วม ฮลก. ครั้งที่ {data.upcomingSession.id}
             </h3>
             <p className="text-xs text-slate-500 dark:text-neutral-400">
@@ -216,7 +216,7 @@ export function RegistrationModal({
                 <button
                   type="button"
                   onClick={() => setCreatingMember(true)}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 hover:text-amber-700 dark:text-amber-400"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-amber-600 hover:text-amber-700 dark:text-amber-400"
                 >
                   <UserPlus className="h-3.5 w-3.5" />
                   เข้าร่วมครั้งแรก?
@@ -284,7 +284,7 @@ export function RegistrationModal({
                         <button
                           type="button"
                           onClick={() => setCreatingMember(true)}
-                          className="font-bold text-amber-600 underline"
+                          className="font-medium text-amber-600 underline"
                         >
                           กดเพื่อลงทะเบียนเข้าร่วมครั้งแรก
                         </button>
@@ -312,7 +312,7 @@ export function RegistrationModal({
               className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/50 p-4 dark:border-amber-900/60 dark:bg-amber-950/20"
             >
               <div className="flex items-center justify-between">
-                <h4 className="text-sm font-bold text-amber-900 dark:text-amber-300">
+                <h4 className="text-sm font-semibold text-amber-900 dark:text-amber-300">
                   ลงทะเบียนสมาชิกใหม่ (เข้าร่วมครั้งแรก)
                 </h4>
                 <button
@@ -349,7 +349,7 @@ export function RegistrationModal({
               <button
                 type="submit"
                 disabled={savingMember}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 py-2.5 text-sm font-bold text-emerald-950 shadow-sm transition hover:bg-amber-600 disabled:opacity-60"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 py-2.5 text-sm font-medium text-emerald-950 shadow-sm transition hover:bg-amber-600 disabled:opacity-60"
               >
                 {savingMember && <Loader2 className="h-4 w-4 animate-spin" />}
                 สร้างรหัสสมาชิกและเลือกชื่อนี้
@@ -361,7 +361,7 @@ export function RegistrationModal({
           {existingSlip && !slipUrl && (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-800 dark:bg-emerald-950/30">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                <span className="text-xs font-medium text-emerald-800 dark:text-emerald-300">
                   คุณแนบสลิปไว้แล้วในรอบนี้
                 </span>
                 <button
@@ -415,7 +415,7 @@ export function RegistrationModal({
           <button
             type="submit"
             disabled={submitting || !selectedMember}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 py-3 text-base font-bold text-white shadow-md transition hover:bg-emerald-900 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-400"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 py-3 text-base font-medium text-white shadow-md transition hover:bg-emerald-900 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-400"
           >
             {submitting ? (
               <>
@@ -518,7 +518,7 @@ export function QuickSlipModal({
       >
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-neutral-800">
           <div>
-            <h3 className="flex items-center gap-2 text-lg font-bold text-emerald-950 dark:text-emerald-300">
+            <h3 className="flex items-center gap-2 text-lg font-semibold text-emerald-950 dark:text-emerald-300">
               <Receipt className="h-5 w-5 text-amber-500" />
               แนบสลิปยืนยันทันที
             </h3>
@@ -539,7 +539,7 @@ export function QuickSlipModal({
           {/* Step 1: Select Name */}
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-700 dark:text-neutral-300">
+              <span className="text-xs font-medium text-slate-700 dark:text-neutral-300">
                 1. เลือกชื่อของคุณ
               </span>
               {up.attendees.length > 0 && (
@@ -572,7 +572,7 @@ export function QuickSlipModal({
                         setSelectedMemberId(u.memberId);
                         setUploadedUrl("");
                       }}
-                      className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition ${
+                      className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition ${
                         active
                           ? "border-emerald-600 bg-emerald-700 text-white shadow-sm"
                           : "border-slate-200 bg-white text-slate-700 hover:border-emerald-300 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200"
@@ -597,7 +597,7 @@ export function QuickSlipModal({
           {selectedAttendee && (
             <div className="space-y-3 border-t border-slate-100 pt-4 dark:border-neutral-800">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-bold text-amber-600 dark:text-amber-400">
+                <p className="text-sm font-medium text-amber-600 dark:text-amber-400">
                   2. แนบสลิปให้: {selectedAttendee.name}
                 </p>
                 {saving && (
@@ -722,7 +722,7 @@ export function SessionDetailModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-neutral-800">
-          <h3 className="text-lg font-bold text-emerald-950 dark:text-emerald-300">
+          <h3 className="text-lg font-semibold text-emerald-950 dark:text-emerald-300">
             สรุปรายละเอียด ครั้งที่ {sessionId}
           </h3>
           <button
@@ -742,7 +742,7 @@ export function SessionDetailModal({
           ) : (
             <>
               <div className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-neutral-800 dark:bg-neutral-800/60">
-                <p className="flex items-start gap-2 text-sm font-bold text-slate-800 dark:text-neutral-100">
+                <p className="flex items-start gap-2 text-sm font-medium text-slate-800 dark:text-neutral-100">
                   <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                   {detail.session.book}
                 </p>
@@ -767,7 +767,7 @@ export function SessionDetailModal({
                   href={detail.session.bookLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500 py-2.5 text-sm font-bold text-amber-600 transition hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-500/10"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500 py-2.5 text-sm font-medium text-amber-600 transition hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-500/10"
                 >
                   <ExternalLink className="h-4 w-4" />
                   คลิกเพื่อเปิดไฟล์หนังสือ
@@ -777,11 +777,11 @@ export function SessionDetailModal({
               {/* Attendees */}
               <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30">
                 <div className="mb-2 flex items-center justify-between border-b border-emerald-200/70 pb-1.5 dark:border-emerald-800/60">
-                  <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-900 dark:text-emerald-300">
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-emerald-900 dark:text-emerald-300">
                     <Users className="h-3.5 w-3.5" />
                     ผู้เข้าร่วม
                   </span>
-                  <span className="rounded-full bg-emerald-200 px-2 py-0.5 text-xs font-bold text-emerald-900 dark:bg-emerald-900 dark:text-emerald-200">
+                  <span className="rounded-full bg-emerald-200 px-2 py-0.5 text-xs font-medium text-emerald-900 dark:bg-emerald-900 dark:text-emerald-200">
                     {attended.length || detail.session.legacyAttended || 0} คน
                   </span>
                 </div>
@@ -808,10 +808,10 @@ export function SessionDetailModal({
               {/* Finance Summary */}
               <div className="rounded-xl border border-rose-200/80 bg-rose-50/50 p-4 dark:border-rose-900/60 dark:bg-rose-950/20">
                 <div className="mb-2 flex items-center justify-between border-b border-rose-200/70 pb-1.5 dark:border-rose-900/50">
-                  <span className="text-xs font-bold text-rose-800 dark:text-rose-300">
+                  <span className="text-xs font-medium text-rose-800 dark:text-rose-300">
                     สรุปรายจ่าย
                   </span>
-                  <span className="rounded-full bg-rose-200 px-2 py-0.5 text-xs font-bold text-rose-900 dark:bg-rose-900 dark:text-rose-200">
+                  <span className="rounded-full bg-rose-200 px-2 py-0.5 text-xs font-medium text-rose-900 dark:bg-rose-900 dark:text-rose-200">
                     ฿{(totalExp || detail.session.expense || 0).toLocaleString()}
                   </span>
                 </div>
@@ -854,19 +854,19 @@ export function SessionDetailModal({
                 <div className="mt-3 grid grid-cols-3 gap-2 border-t border-rose-200/60 pt-2.5 text-center text-[11px] dark:border-rose-900/40">
                   <div>
                     <p className="text-slate-500">รายรับรอบนี้</p>
-                    <p className="font-bold text-emerald-700 dark:text-emerald-400">
+                    <p className="font-medium text-emerald-700 dark:text-emerald-400">
                       ฿{(detail.session.income || 0).toLocaleString()}
                     </p>
                   </div>
                   <div>
                     <p className="text-slate-500">รายจ่ายรอบนี้</p>
-                    <p className="font-bold text-rose-600 dark:text-rose-400">
+                    <p className="font-medium text-rose-600 dark:text-rose-400">
                       ฿{(detail.session.expense || 0).toLocaleString()}
                     </p>
                   </div>
                   <div>
                     <p className="text-slate-500">คงเหลือยกไป</p>
-                    <p className="font-bold text-amber-700 dark:text-amber-400">
+                    <p className="font-medium text-amber-700 dark:text-amber-400">
                       ฿{(detail.session.balance || 0).toLocaleString()}
                     </p>
                   </div>

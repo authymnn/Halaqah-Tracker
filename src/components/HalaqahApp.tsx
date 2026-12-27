@@ -20,6 +20,7 @@ import {
   PenLine,
   Receipt,
   RefreshCw,
+  Share2,
   Shield,
   Sun,
   Users,
@@ -267,6 +268,61 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
 
   const up = data.upcomingSession;
 
+  async function handleCopyMessengerSummary() {
+    if (!up) return;
+    const fee = data.settings.defaultFeePerPerson || 30;
+    const url = data.settings.webAppUrl || window.location.origin;
+    const lines: string[] = [
+      `🕌 อัปเดตรายชื่อฮาลาเกาะห์ ครั้งที่ ${up.id}`,
+      `📅 วันที่: ${up.dateDisplay}${up.dayName ? ` (${up.dayName})` : ""}`,
+      `⏰ เวลา: ${up.startTime || "?"} - ${up.endTime || "?"} น.`,
+      `📍 สถานที่: ${up.location}`,
+      `📖 หนังสือ: ${up.book}`,
+      "",
+    ];
+    if (data.settings.accountNum) {
+      lines.push(`💳 บัญชีโอนเงิน (คนละ ${fee} บาท):`);
+      lines.push(`${data.settings.bankName} (${data.settings.accountName})`);
+      lines.push(`${data.settings.accountNum}`);
+      lines.push("");
+    }
+    lines.push(`👉 ลงชื่อ/แนบสลิป: ${url}`);
+    lines.push("");
+    lines.push(`👥 ลงชื่อแล้วทั้งหมด ${up.attendees.length} คน`);
+    if (up.attendees.length > 0) {
+      [...up.attendees].reverse().forEach((a, i) => {
+        lines.push(`${i + 1}. ${a.name}${a.hasSlip ? " ✅" : ""}`);
+      });
+    } else {
+      lines.push("- ยังไม่มีผู้ลงชื่อ -");
+    }
+    const text = lines.join("\n");
+
+    try {
+      if (navigator.share) {
+        await navigator.share({ text });
+        return;
+      }
+    } catch {
+      // User cancelled share sheet or unsupported; fall back to copy
+    }
+
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("success", "คัดลอกข้อความแล้ว นำไปวางในแชทเฟสได้เลย");
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast("success", "คัดลอกข้อความแล้ว นำไปวางในแชทเฟสได้เลย");
+    }
+  }
+
   return (
     <div className="min-h-screen pb-24">
       {/* Toast Notification */}
@@ -302,7 +358,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
           <button
             type="button"
             onClick={() => setView("dashboard")}
-            className="flex items-center gap-2 text-lg font-bold tracking-tight"
+            className="flex items-center gap-2 text-lg font-medium tracking-tight"
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-800 text-amber-300 shadow-sm">
               <BookOpen className="h-4 w-4" />
@@ -338,7 +394,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
             <button
               type="button"
               onClick={() => openAdminArea("attendance")}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-bold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition ${
                 adminUser
                   ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300"
                   : "text-slate-600 hover:bg-slate-100 hover:text-emerald-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
@@ -375,7 +431,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
              * ============================================================ */}
             <section>
               <div className="mb-2.5 flex items-center justify-between">
-                <h1 className="flex items-center gap-2 text-lg font-bold text-emerald-950 dark:text-emerald-300">
+                <h1 className="flex items-center gap-2 text-lg font-semibold text-emerald-950 dark:text-emerald-300">
                   <Calendar className="h-5 w-5 text-amber-500" />
                   ฮาลาเกาะห์ปัจจุบัน
                 </h1>
@@ -391,7 +447,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                 <div className="relative overflow-hidden rounded-2xl border border-emerald-200/80 bg-white p-5 shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
                   {/* Status Ribbon */}
                   <div
-                    className={`absolute right-0 top-0 rounded-bl-xl px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider ${
+                    className={`absolute right-0 top-0 rounded-bl-xl px-3 py-1 text-[11px] font-semibold uppercase tracking-wider ${
                       up.status === "today"
                         ? "badge-today-pulse bg-emerald-500 text-white"
                         : up.status === "pending_wrapup"
@@ -406,10 +462,10 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                       : "UPCOMING"}
                   </div>
 
-                  <h2 className="mt-1 text-2xl font-extrabold text-emerald-950 dark:text-white">
+                  <h2 className="mt-1 text-2xl font-semibold text-emerald-950 dark:text-white">
                     ครั้งที่ {up.id}
                   </h2>
-                  <p className="mb-4 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                  <p className="mb-4 text-sm font-medium text-emerald-700 dark:text-emerald-400">
                     {up.dateDisplay} {up.dayName ? `(วัน${up.dayName})` : ""}
                   </p>
 
@@ -478,7 +534,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                       href={up.bookLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500 py-2.5 text-sm font-bold text-amber-600 transition hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-500/10"
+                      className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500 py-2.5 text-sm font-medium text-amber-600 transition hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-500/10"
                     >
                       <ExternalLink className="h-4 w-4" />
                       คลิกเพื่อเปิดไฟล์หนังสือ
@@ -488,7 +544,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                   {/* Attendees Pills (tap pending attendee to open instant slip upload directly!) */}
                   {up.attendees.length > 0 && (
                     <div className="mb-4 rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-neutral-800 dark:bg-neutral-800/60">
-                      <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                      <p className="mb-2 text-[10px] font-medium uppercase tracking-wide text-slate-400">
                         รายชื่อผู้ลงชื่อ (แตะชื่อที่ยังไม่ยืนยันเพื่อแนบสลิปได้ทันที):
                       </p>
                       <div className="flex flex-wrap gap-1.5">
@@ -507,7 +563,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                                 });
                               }
                             }}
-                            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
                               att.hasSlip
                                 ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
                                 : "border-slate-200 bg-white text-slate-600 hover:border-amber-400 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300"
@@ -528,7 +584,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                     <button
                       type="button"
                       onClick={() => setRegOpen(true)}
-                      className="flex items-center justify-center gap-2 rounded-xl bg-emerald-800 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-900 active:scale-[0.98]"
+                      className="flex items-center justify-center gap-2 rounded-xl bg-emerald-800 py-3 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-900 active:scale-[0.98]"
                     >
                       <PenLine className="h-4 w-4" />
                       ลงชื่อเข้าร่วม
@@ -539,17 +595,25 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                         setQuickSlipMemberId(null);
                         setQuickSlipOpen(true);
                       }}
-                      className="flex items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 py-3 text-sm font-bold text-emerald-900 transition hover:bg-emerald-100 active:scale-[0.98] dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-950"
+                      className="flex items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 py-3 text-sm font-medium text-emerald-900 transition hover:bg-emerald-100 active:scale-[0.98] dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-950"
                     >
                       <Receipt className="h-4 w-4 text-amber-600 dark:text-amber-400" />
                       แนบสลิปทันที
                     </button>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyMessengerSummary()}
+                    className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/70 py-2 text-xs font-medium text-slate-600 transition hover:border-emerald-300 hover:text-emerald-800 dark:border-neutral-800 dark:bg-neutral-800/40 dark:text-neutral-300 dark:hover:border-emerald-700"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    คัดลอก / แชร์รายชื่อส่งแชทเฟส
+                  </button>
                 </div>
               ) : (
                 <div className="rounded-2xl border border-emerald-100 bg-white p-8 text-center shadow-sm dark:border-neutral-800 dark:bg-neutral-900">
                   <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-emerald-500" />
-                  <p className="text-base font-bold text-slate-700 dark:text-neutral-200">
+                  <p className="text-base font-medium text-slate-700 dark:text-neutral-200">
                     สรุปผลฮาลาเกาะห์ครบถ้วนแล้ว
                   </p>
                   <p className="mt-1 text-xs text-slate-400">
@@ -559,7 +623,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                     <button
                       type="button"
                       onClick={() => openAdminArea("sessions")}
-                      className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-900"
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-900"
                     >
                       <CalendarPlus className="h-4 w-4" />
                       สร้างฮาลาเกาะห์รอบใหม่เลย
@@ -575,7 +639,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                 <button
                   type="button"
                   onClick={() => openAdminArea("attendance")}
-                  className="flex flex-col items-center gap-1.5 rounded-2xl border border-emerald-200/80 bg-white p-3 text-xs font-bold text-emerald-900 shadow-sm transition hover:bg-emerald-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-emerald-300"
+                  className="flex flex-col items-center gap-1.5 rounded-2xl border border-emerald-200/80 bg-white p-3 text-xs font-medium text-emerald-900 shadow-sm transition hover:bg-emerald-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-emerald-300"
                 >
                   <ListChecks className="h-5 w-5 text-emerald-600" />
                   เช็คชื่อ / สลิป
@@ -583,7 +647,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                 <button
                   type="button"
                   onClick={() => openAdminArea("sessions")}
-                  className="flex flex-col items-center gap-1.5 rounded-2xl border border-amber-200/80 bg-white p-3 text-xs font-bold text-emerald-900 shadow-sm transition hover:bg-amber-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-amber-300"
+                  className="flex flex-col items-center gap-1.5 rounded-2xl border border-amber-200/80 bg-white p-3 text-xs font-medium text-emerald-900 shadow-sm transition hover:bg-amber-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-amber-300"
                 >
                   <CalendarPlus className="h-5 w-5 text-amber-600" />
                   จัดการ/แก้รอบ
@@ -591,7 +655,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                 <button
                   type="button"
                   onClick={() => openAdminArea("finance")}
-                  className="flex flex-col items-center gap-1.5 rounded-2xl border border-emerald-200/80 bg-white p-3 text-xs font-bold text-emerald-900 shadow-sm transition hover:bg-emerald-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-emerald-300"
+                  className="flex flex-col items-center gap-1.5 rounded-2xl border border-emerald-200/80 bg-white p-3 text-xs font-medium text-emerald-900 shadow-sm transition hover:bg-emerald-50 dark:border-neutral-800 dark:bg-neutral-900 dark:text-emerald-300"
                 >
                   <Wallet className="h-5 w-5 text-emerald-600" />
                   การเงิน / ตั้งค่า
@@ -609,42 +673,42 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
              * ============================================================ */}
             {data.readingTotals.totalRounds > 0 && (
               <section className="relative overflow-hidden rounded-2xl border border-amber-200/80 bg-gradient-to-br from-emerald-50/80 via-white to-amber-50/80 p-4 shadow-sm dark:border-amber-900/40 dark:from-neutral-900 dark:via-neutral-900 dark:to-neutral-900">
-                <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-emerald-950 dark:text-emerald-300">
+                <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-emerald-950 dark:text-emerald-300">
                   <BookOpen className="h-4 w-4 text-amber-500" />
                   สรุปการอ่านหนังสือทั้งหมด
                 </h2>
 
                 <div className="mb-3 grid grid-cols-2 gap-2.5">
                   <div className="rounded-xl border border-emerald-100 bg-white/90 p-3 text-center shadow-xs dark:border-neutral-800 dark:bg-neutral-800/80">
-                    <p className="text-[10px] font-bold uppercase text-slate-500">
+                    <p className="text-[10px] font-medium uppercase text-slate-500">
                       จำนวนครั้ง
                     </p>
-                    <p className="text-2xl font-black text-emerald-700 dark:text-emerald-400">
+                    <p className="text-2xl font-semibold text-emerald-700 dark:text-emerald-400">
                       {data.readingTotals.totalRounds}
                     </p>
                   </div>
                   <div className="rounded-xl border border-amber-100 bg-white/90 p-3 text-center shadow-xs dark:border-neutral-800 dark:bg-neutral-800/80">
-                    <p className="text-[10px] font-bold uppercase text-slate-500">
+                    <p className="text-[10px] font-medium uppercase text-slate-500">
                       จำนวนหน้า (รวม)
                     </p>
-                    <p className="text-2xl font-black text-amber-600 dark:text-amber-400">
+                    <p className="text-2xl font-semibold text-amber-600 dark:text-amber-400">
                       {data.readingTotals.totalPages.toLocaleString()}
                     </p>
                   </div>
                   <div className="col-span-2 flex items-center justify-between rounded-xl border border-amber-200/70 bg-gradient-to-r from-amber-100/80 to-yellow-100/70 px-4 py-2.5 dark:border-amber-900/40 dark:from-amber-950/40 dark:to-yellow-950/30">
                     <div>
-                      <p className="text-[10px] font-bold uppercase text-amber-900/80 dark:text-amber-200/80">
+                      <p className="text-[10px] font-medium uppercase text-amber-900/80 dark:text-amber-200/80">
                         หนังสือที่อ่านแล้ว
                       </p>
-                      <p className="text-sm font-black text-amber-950 dark:text-amber-300">
+                      <p className="text-sm font-semibold text-amber-950 dark:text-amber-300">
                         {data.readingTotals.booksCount} เล่ม
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-[10px] font-bold uppercase text-amber-900/80 dark:text-amber-200/80">
+                      <p className="text-[10px] font-medium uppercase text-amber-900/80 dark:text-amber-200/80">
                         เฉลี่ยต่อครั้ง
                       </p>
-                      <p className="text-sm font-black text-emerald-800 dark:text-emerald-400">
+                      <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-400">
                         {data.readingTotals.avgPages} หน้า
                       </p>
                     </div>
@@ -654,7 +718,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                 {/* Book Breakdown List */}
                 <div className="rounded-xl border border-emerald-100 bg-white/95 p-3 dark:border-neutral-800 dark:bg-neutral-950/60">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2 dark:border-neutral-800">
-                    <p className="text-xs font-bold text-emerald-900 dark:text-emerald-400">
+                    <p className="text-xs font-medium text-emerald-900 dark:text-emerald-400">
                       รายละเอียดรายเล่ม
                     </p>
                     <div className="flex items-center gap-1.5">
@@ -738,19 +802,19 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                         type="button"
                         disabled={bookPage <= 1}
                         onClick={() => setBookPage((p) => p - 1)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 disabled:opacity-40 dark:bg-neutral-800 dark:text-neutral-300"
+                        className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 disabled:opacity-40 dark:bg-neutral-800 dark:text-neutral-300"
                       >
                         <ChevronLeft className="h-3.5 w-3.5" />
                         ก่อนหน้า
                       </button>
-                      <span className="text-[11px] font-bold text-slate-500">
+                      <span className="text-[11px] font-medium text-slate-500">
                         {bookPage} / {totalBookPages}
                       </span>
                       <button
                         type="button"
                         disabled={bookPage >= totalBookPages}
                         onClick={() => setBookPage((p) => p + 1)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 disabled:opacity-40 dark:bg-neutral-800 dark:text-neutral-300"
+                        className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 disabled:opacity-40 dark:bg-neutral-800 dark:text-neutral-300"
                       >
                         ถัดไป
                         <ChevronRight className="h-3.5 w-3.5" />
@@ -770,7 +834,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                   <button
                     type="button"
                     onClick={() => setBottomTab("sessions")}
-                    className={`border-b-2 pb-2 text-sm font-bold transition ${
+                    className={`border-b-2 pb-2 text-sm font-medium transition ${
                       bottomTab === "sessions"
                         ? "border-emerald-700 text-emerald-800 dark:border-emerald-400 dark:text-emerald-400"
                         : "border-transparent text-slate-400 hover:text-emerald-700"
@@ -781,7 +845,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                   <button
                     type="button"
                     onClick={() => setBottomTab("members")}
-                    className={`border-b-2 pb-2 text-sm font-bold transition ${
+                    className={`border-b-2 pb-2 text-sm font-medium transition ${
                       bottomTab === "members"
                         ? "border-emerald-700 text-emerald-800 dark:border-emerald-400 dark:text-emerald-400"
                         : "border-transparent text-slate-400 hover:text-emerald-700"
@@ -800,18 +864,18 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                         type="button"
                         disabled={pastPage <= 1}
                         onClick={() => setPastPage((p) => p - 1)}
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-emerald-700 disabled:opacity-40 dark:border-neutral-800 dark:bg-neutral-900 dark:text-emerald-400"
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-emerald-700 disabled:opacity-40 dark:border-neutral-800 dark:bg-neutral-900 dark:text-emerald-400"
                       >
                         <ChevronLeft className="h-4 w-4" />
                       </button>
-                      <span className="self-center px-2 text-xs font-bold text-slate-500">
+                      <span className="self-center px-2 text-xs font-medium text-slate-500">
                         {pastPage} / {totalPastPages}
                       </span>
                       <button
                         type="button"
                         disabled={pastPage >= totalPastPages}
                         onClick={() => setPastPage((p) => p + 1)}
-                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-emerald-700 disabled:opacity-40 dark:border-neutral-800 dark:bg-neutral-900 dark:text-emerald-400"
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-emerald-700 disabled:opacity-40 dark:border-neutral-800 dark:bg-neutral-900 dark:text-emerald-400"
                       >
                         <ChevronRight className="h-4 w-4" />
                       </button>
@@ -826,7 +890,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                       className="group flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md dark:border-neutral-800 dark:bg-neutral-900 dark:hover:border-emerald-700"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="flex items-center gap-1.5 text-base font-bold text-emerald-950 dark:text-emerald-300">
+                        <p className="flex items-center gap-1.5 text-base font-medium text-emerald-950 dark:text-emerald-300">
                           ครั้งที่ {p.id}
                           {p.isWrappedUp && (
                             <CheckCircle2 className="h-4 w-4 text-amber-500" />
@@ -837,17 +901,17 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                           {p.book}
                         </p>
                         {p.startPage !== null && p.endPage !== null && (
-                          <p className="mt-1 text-xs font-bold text-amber-600 dark:text-amber-400">
+                          <p className="mt-1 text-xs font-medium text-amber-600 dark:text-amber-400">
                             หน้า {p.startPage} - {p.endPage} (รวม {p.totalPages} หน้า)
                           </p>
                         )}
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="flex items-center justify-end gap-1 text-sm font-bold text-amber-600 dark:text-amber-400">
+                        <p className="flex items-center justify-end gap-1 text-sm font-medium text-amber-600 dark:text-amber-400">
                           <Users className="h-3.5 w-3.5" />
                           {p.attended}/{p.registered}
                         </p>
-                        <p className="mt-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                        <p className="mt-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                           จ่าย ฿{(p.expense || 0).toLocaleString()}
                         </p>
                       </div>
@@ -897,7 +961,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                         >
                           <ChevronLeft className="h-4 w-4" />
                         </button>
-                        <span className="px-1.5 text-xs font-bold text-slate-500">
+                        <span className="px-1.5 text-xs font-medium text-slate-500">
                           {memberPage}/{totalMemberPages}
                         </span>
                         <button
@@ -931,15 +995,15 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
                         key={m.id}
                         className="flex items-center gap-3 rounded-xl border border-slate-100 bg-white p-3 shadow-xs dark:border-neutral-800 dark:bg-neutral-900"
                       >
-                        <div className="w-7 text-center text-base font-bold text-slate-400">
+                        <div className="w-7 text-center text-base font-medium text-slate-400">
                           {medal || rank}
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="mb-1 flex items-end justify-between gap-2">
-                            <span className="truncate text-xs font-bold text-emerald-950 dark:text-emerald-300">
+                            <span className="truncate text-xs font-medium text-emerald-950 dark:text-emerald-300">
                               {m.name}
                             </span>
-                            <span className="shrink-0 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
+                            <span className="shrink-0 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
                               {m.totalAttended} ครั้ง
                             </span>
                           </div>
@@ -967,7 +1031,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
             <button
               type="button"
               onClick={() => openAdminArea("wrapup")}
-              className="flex items-center gap-2 rounded-full border-2 border-white bg-orange-500 px-4 py-2.5 text-xs font-bold text-white shadow-lg transition hover:scale-105 hover:bg-orange-600 dark:border-neutral-900"
+              className="flex items-center gap-2 rounded-full border-2 border-white bg-orange-500 px-4 py-2.5 text-xs font-medium text-white shadow-lg transition hover:scale-105 hover:bg-orange-600 dark:border-neutral-900"
             >
               <CheckCircle2 className="h-4 w-4" />
               สรุปผลรอบนี้
@@ -977,7 +1041,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
             <button
               type="button"
               onClick={() => setRegOpen(true)}
-              className="flex items-center gap-2 rounded-full bg-amber-400 px-5 py-3.5 text-sm font-extrabold text-emerald-950 shadow-lg transition hover:scale-105 hover:bg-amber-500"
+              className="flex items-center gap-2 rounded-full bg-amber-400 px-5 py-3.5 text-sm font-semibold text-emerald-950 shadow-lg transition hover:scale-105 hover:bg-amber-500"
             >
               <PenLine className="h-4 w-4" />
               ลงชื่อ
@@ -987,7 +1051,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
               <button
                 type="button"
                 onClick={() => openAdminArea("sessions")}
-                className="flex items-center gap-2 rounded-full bg-emerald-700 px-5 py-3.5 text-sm font-bold text-white shadow-lg transition hover:scale-105 hover:bg-emerald-800"
+                className="flex items-center gap-2 rounded-full bg-emerald-700 px-5 py-3.5 text-sm font-medium text-white shadow-lg transition hover:scale-105 hover:bg-emerald-800"
               >
                 <CalendarPlus className="h-5 w-5" />
                 สร้างฮลก.ใหม่
@@ -1009,7 +1073,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-lg font-bold text-emerald-950 dark:text-emerald-300">
+              <h3 className="flex items-center gap-2 text-lg font-semibold text-emerald-950 dark:text-emerald-300">
                 <Shield className="h-5 w-5 text-emerald-600" />
                 เข้าสู่ระบบผู้ดูแล
               </h3>
@@ -1058,7 +1122,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
             <button
               type="submit"
               disabled={loggingIn}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-900 disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 py-3 text-sm font-medium text-white shadow-sm hover:bg-emerald-900 disabled:opacity-60"
             >
               {loggingIn && <Loader2 className="h-4 w-4 animate-spin" />}
               เข้าสู่ระบบ

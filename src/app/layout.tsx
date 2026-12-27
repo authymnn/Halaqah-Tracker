@@ -1,13 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans_Thai, Kanit } from "next/font/google";
+import { IBM_Plex_Sans_Thai } from "next/font/google";
 import "./globals.css";
-
-const kanit = Kanit({
-  subsets: ["thai", "latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-kanit",
-  display: "swap",
-});
 
 const ibmThai = IBM_Plex_Sans_Thai({
   subsets: ["thai", "latin"],
@@ -34,12 +27,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="th"
-      className={`${kanit.variable} ${ibmThai.variable}`}
-      suppressHydrationWarning
-    >
-      <body className="min-h-screen antialiased">{children}</body>
+    <html lang="th" className={ibmThai.variable} suppressHydrationWarning>
+      <body className="min-h-screen font-normal antialiased">{children}</body>
     </html>
   );
 }

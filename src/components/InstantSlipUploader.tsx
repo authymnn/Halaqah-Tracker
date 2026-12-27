@@ -179,7 +179,7 @@ export function InstantSlipUploader({
         <label className="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-neutral-300">
           <span>{label}</span>
           {value && !uploading && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
               <CheckCircle2 className="h-3 w-3" />
               อัปโหลดแล้ว
             </span>

@@ -89,7 +89,7 @@ export function BankCard({
           <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
             บัญชีสำหรับโอนเงิน (คนละ {feePerPerson} บาท)
           </p>
-          <p className="mt-0.5 truncate text-sm font-bold text-slate-900 dark:text-neutral-100">
+          <p className="mt-0.5 truncate text-sm font-medium text-slate-900 dark:text-neutral-100">
             {bankName || "ธนาคาร"}
           </p>
           <p className="truncate text-xs text-slate-600 dark:text-neutral-400">
@@ -97,7 +97,7 @@ export function BankCard({
           </p>
           {accountNum && (
             <div className="mt-2 flex items-center gap-1.5">
-              <code className="flex-1 truncate rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-center text-sm font-bold tracking-wide text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300">
+              <code className="flex-1 truncate rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-center text-sm font-medium tracking-wide text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300">
                 {accountNum}
               </code>
               <button
