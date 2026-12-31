@@ -11,11 +11,13 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const authHeader = req.headers.get("authorization");
   const cronSecret = process.env.CRON_SECRET;
+  const mirrorSecret = process.env.GAS_SYNC_SECRET;
   const admin = await getAdminSession();
 
   const authorized =
     Boolean(admin) ||
-    (Boolean(cronSecret) && authHeader === `Bearer ${cronSecret}`);
+    (Boolean(cronSecret) && authHeader === `Bearer ${cronSecret}`) ||
+    (Boolean(mirrorSecret) && authHeader === `Bearer ${mirrorSecret}`);
 
   if (!authorized) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

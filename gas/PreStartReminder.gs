@@ -6,13 +6,15 @@
  *
  * Setup:
  * 1. Paste this file into your bound Apps Script project.
- * 2. Project Settings -> Script Properties -> add `CRON_SECRET` matching Vercel env var.
+ * 2. Uses existing Script Property `MIRROR_SECRET` (matching `GAS_SYNC_SECRET` on Vercel).
  * 3. Triggers -> Add Trigger -> checkPreStartReminder -> Time-driven -> Minutes timer -> Every 5 minutes.
  */
 function checkPreStartReminder() {
-  var secret = PropertiesService.getScriptProperties().getProperty("CRON_SECRET");
+  var secret =
+    PropertiesService.getScriptProperties().getProperty("CRON_SECRET") ||
+    PropertiesService.getScriptProperties().getProperty("MIRROR_SECRET");
   if (!secret) {
-    throw new Error("Missing Script Property: CRON_SECRET");
+    throw new Error("Missing Script Property: MIRROR_SECRET");
   }
   var url = "https://halaqah-tracker-azure.vercel.app/api/cron/reminders?mode=pre_start";
   var res = UrlFetchApp.fetch(url, {
