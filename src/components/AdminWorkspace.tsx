@@ -622,6 +622,7 @@ export function AdminWorkspace({
   });
   const [wuAttendees, setWuAttendees] = useState<AttendeeAdminRow[]>([]);
   const [wuExpandAtt, setWuExpandAtt] = useState(false);
+  const [wuAttSearch, setWuAttSearch] = useState("");
   const [wuWalkInId, setWuWalkInId] = useState("");
   const [wuGuestName, setWuGuestName] = useState("");
   const [wuGuestAmount, setWuGuestAmount] = useState("");
@@ -745,8 +746,9 @@ export function AdminWorkspace({
     return data.members.filter((m) => !registeredIds.has(m.id));
   }, [data.members, wuAttendees]);
 
-  async function handleWuAddWalkIn() {
-    if (!wuWalkInId || !wrapUpSessionId) return;
+  async function handleWuAddWalkIn(directMemberId?: string) {
+    const targetId = directMemberId || wuWalkInId;
+    if (!targetId || !wrapUpSessionId) return;
     setWuAddingPerson(true);
     try {
       const res = await fetch("/api/admin/attendance", {
@@ -754,13 +756,13 @@ export function AdminWorkspace({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           sessionId: wrapUpSessionId,
-          memberId: wuWalkInId,
+          memberId: targetId,
           attended: true,
         }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "เพิ่มรายชื่อไม่สำเร็จ");
-      setWuWalkInId("");
+      if (!directMemberId) setWuWalkInId("");
       onToast("success", json.message);
       const reload = await fetch(`/api/sessions/${wrapUpSessionId}`, { cache: "no-store" });
       if (reload.ok) {
@@ -2527,28 +2529,26 @@ export function AdminWorkspace({
        * ==================================================================== */}
       {wrapUpOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-4"
           onClick={() => setWrapUpOpen(false)}
         >
           <div
-            className={`flex max-h-[94vh] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl transition-all dark:border-neutral-800 dark:bg-neutral-900 ${
-              wuExpandAtt ? "max-w-2xl" : "max-w-lg"
-            }`}
+            className="flex max-h-[92vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-neutral-800 dark:bg-neutral-900"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-neutral-800">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5 dark:border-neutral-800">
               <div>
-                <h3 className="text-lg font-semibold text-emerald-950 dark:text-emerald-300">
+                <h3 className="text-base font-semibold text-emerald-950 dark:text-emerald-300">
                   สรุปผลฮาลาเกาะห์ ครั้งที่ {wrapUpSessionId}
                 </h3>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-slate-500 dark:text-neutral-400">
                   ตรวจสอบเวลา หน้าที่อ่าน เช็คชื่อ และการเงินก่อนกดยืนยัน
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setWrapUpOpen(false)}
-                className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-rose-500"
+                className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-rose-500 dark:hover:bg-neutral-800"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -2563,45 +2563,60 @@ export function AdminWorkspace({
                 onSubmit={handleSubmitWrapUp}
                 className="flex flex-1 flex-col overflow-hidden"
               >
-                <div className="flex-1 space-y-3 overflow-y-auto p-5">
+                <div className="flex-1 space-y-3.5 overflow-y-auto p-4 sm:p-5">
                   {/* 1. Date & Time */}
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-neutral-800 dark:bg-neutral-800/50">
-                    <p className="mb-2 text-xs font-medium text-emerald-800 dark:text-emerald-400">
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-neutral-800 dark:bg-neutral-800/40">
+                    <p className="mb-2.5 text-xs font-medium text-emerald-800 dark:text-emerald-400">
                       1. วันที่และเวลา
                     </p>
-                    <div className="grid grid-cols-3 gap-2">
-                      <input
-                        type="date"
-                        required
-                        value={wuForm.date}
-                        onChange={(e) =>
-                          setWuForm((f) => ({ ...f, date: e.target.value }))
-                        }
-                        className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-neutral-700 dark:bg-neutral-900"
-                      />
-                      <input
-                        type="time"
-                        required
-                        value={wuForm.startTime}
-                        onChange={(e) =>
-                          setWuForm((f) => ({ ...f, startTime: e.target.value }))
-                        }
-                        className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-neutral-700 dark:bg-neutral-900"
-                      />
-                      <input
-                        type="time"
-                        required
-                        value={wuForm.endTime}
-                        onChange={(e) =>
-                          setWuForm((f) => ({ ...f, endTime: e.target.value }))
-                        }
-                        className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-neutral-700 dark:bg-neutral-900"
-                      />
+                    <div className="grid grid-cols-3 gap-2.5">
+                      <div>
+                        <label className="mb-1 block text-[10px] font-medium text-slate-500">
+                          วันที่
+                        </label>
+                        <input
+                          type="date"
+                          required
+                          value={wuForm.date}
+                          onChange={(e) =>
+                            setWuForm((f) => ({ ...f, date: e.target.value }))
+                          }
+                          className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-xs outline-none focus:border-emerald-600 dark:border-neutral-700 dark:bg-neutral-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[10px] font-medium text-slate-500">
+                          เวลาเริ่ม
+                        </label>
+                        <input
+                          type="time"
+                          required
+                          value={wuForm.startTime}
+                          onChange={(e) =>
+                            setWuForm((f) => ({ ...f, startTime: e.target.value }))
+                          }
+                          className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-xs outline-none focus:border-emerald-600 dark:border-neutral-700 dark:bg-neutral-900"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-[10px] font-medium text-slate-500">
+                          เวลาจบ
+                        </label>
+                        <input
+                          type="time"
+                          required
+                          value={wuForm.endTime}
+                          onChange={(e) =>
+                            setWuForm((f) => ({ ...f, endTime: e.target.value }))
+                          }
+                          className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-xs outline-none focus:border-emerald-600 dark:border-neutral-700 dark:bg-neutral-900"
+                        />
+                      </div>
                     </div>
                   </div>
 
                   {/* 2. Book & Pages */}
-                  <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-neutral-800 dark:bg-neutral-800/50">
+                  <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-neutral-800 dark:bg-neutral-800/40">
                     <p className="text-xs font-medium text-emerald-800 dark:text-emerald-400">
                       2. หนังสือและหน้าที่อ่าน
                     </p>
@@ -2614,7 +2629,7 @@ export function AdminWorkspace({
                         setWuForm((f) => ({ ...f, book: e.target.value }))
                       }
                       placeholder="ชื่อหนังสือ"
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold dark:border-neutral-700 dark:bg-neutral-900"
+                      className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium outline-none focus:border-emerald-600 dark:border-neutral-700 dark:bg-neutral-900"
                     />
                     <input
                       type="url"
@@ -2623,11 +2638,11 @@ export function AdminWorkspace({
                         setWuForm((f) => ({ ...f, bookLink: e.target.value }))
                       }
                       placeholder="ลิงก์ไฟล์หนังสือ (ถ้ามี)"
-                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs dark:border-neutral-700 dark:bg-neutral-900"
+                      className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-emerald-600 dark:border-neutral-700 dark:bg-neutral-900"
                     />
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-3 gap-2.5">
                       <div>
-                        <label className="text-[10px] font-medium text-slate-500">
+                        <label className="mb-1 block text-[10px] font-medium text-slate-500">
                           หน้าเริ่ม *
                         </label>
                         <input
@@ -2637,11 +2652,11 @@ export function AdminWorkspace({
                           onChange={(e) =>
                             setWuForm((f) => ({ ...f, startPage: e.target.value }))
                           }
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-center text-sm font-medium dark:border-neutral-700 dark:bg-neutral-900"
+                          className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-center text-sm font-medium outline-none focus:border-emerald-600 dark:border-neutral-700 dark:bg-neutral-900"
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] font-medium text-slate-500">
+                        <label className="mb-1 block text-[10px] font-medium text-slate-500">
                           หน้าจบ *
                         </label>
                         <input
@@ -2651,14 +2666,14 @@ export function AdminWorkspace({
                           onChange={(e) =>
                             setWuForm((f) => ({ ...f, endPage: e.target.value }))
                           }
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-center text-sm font-medium dark:border-neutral-700 dark:bg-neutral-900"
+                          className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-center text-sm font-medium outline-none focus:border-emerald-600 dark:border-neutral-700 dark:bg-neutral-900"
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] font-medium text-slate-500">
+                        <label className="mb-1 block text-[10px] font-medium text-slate-500">
                           รวมหน้า
                         </label>
-                        <div className="rounded-lg border border-emerald-200 bg-emerald-50 py-1.5 text-center text-sm font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+                        <div className="flex h-9 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-sm font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
                           {wuTotalPages || "-"}
                         </div>
                       </div>
@@ -2666,42 +2681,36 @@ export function AdminWorkspace({
                   </div>
 
                   {/* 3. Attendance Check */}
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-neutral-800 dark:bg-neutral-800/50">
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-neutral-800 dark:bg-neutral-800/40">
+                    <div className="flex items-center justify-between gap-2">
                       <p className="text-xs font-medium text-emerald-800 dark:text-emerald-400">
                         3. ยืนยันรายชื่อคนมาจริง
                       </p>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium text-amber-600">
+                        <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
                           {wuAttendees.filter((a) => a.attended).length} /{" "}
                           {wuAttendees.length} คน
                         </span>
                         <button
                           type="button"
-                          onClick={() => setWuExpandAtt((v) => !v)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2 py-1 text-[11px] font-medium text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-neutral-900 dark:text-emerald-300"
+                          onClick={() => {
+                            setWuAttSearch("");
+                            setWuExpandAtt(true);
+                          }}
+                          className="inline-flex h-7 items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 text-[11px] font-medium text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
                         >
-                          {wuExpandAtt ? (
-                            <>
-                              <Minimize2 className="h-3 w-3" />
-                              ย่อกลับ
-                            </>
-                          ) : (
-                            <>
-                              <Maximize2 className="h-3 w-3" />
-                              ขยายเต็มๆ
-                            </>
-                          )}
+                          <Maximize2 className="h-3 w-3" />
+                          ดูรายชื่อเต็ม
                         </button>
                       </div>
                     </div>
 
-                    {/* Inline Walk-in existing member picker */}
-                    <div className="mb-2 flex gap-1.5">
+                    {/* Clean Compact Walk-in row */}
+                    <div className="flex gap-2">
                       <select
                         value={wuWalkInId}
                         onChange={(e) => setWuWalkInId(e.target.value)}
-                        className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-emerald-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                        className="h-9 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-emerald-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
                       >
                         <option value="">+ เพิ่มสมาชิกที่ไม่ได้ลงชื่อ...</option>
                         {wuNotRegisteredMembers.map((m) => (
@@ -2714,7 +2723,7 @@ export function AdminWorkspace({
                         type="button"
                         disabled={!wuWalkInId || wuAddingPerson}
                         onClick={() => void handleWuAddWalkIn()}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
+                        className="inline-flex h-9 w-[4.8rem] shrink-0 items-center justify-center gap-1 rounded-lg bg-emerald-700 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
                       >
                         {wuAddingPerson ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -2725,8 +2734,8 @@ export function AdminWorkspace({
                       </button>
                     </div>
 
-                    {/* Inline Guest / Non-member adder */}
-                    <div className="mb-2.5 flex flex-wrap gap-1.5 rounded-lg border border-dashed border-amber-300 bg-amber-50/50 p-2 dark:border-amber-800/70 dark:bg-amber-950/20">
+                    {/* Clean Compact Guest row */}
+                    <div className="flex gap-2">
                       <input
                         type="text"
                         value={wuGuestName}
@@ -2742,8 +2751,8 @@ export function AdminWorkspace({
                             );
                           }
                         }}
-                        placeholder="+ คนนอก / แขกพิเศษ (ไม่เพิ่มในสมาชิก)"
-                        className="min-w-[140px] flex-1 rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-amber-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                        placeholder="+ แขกพิเศษ / คนนอก"
+                        className="h-9 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-amber-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
                       />
                       <input
                         type="number"
@@ -2752,7 +2761,7 @@ export function AdminWorkspace({
                         value={wuGuestAmount}
                         onChange={(e) => setWuGuestAmount(e.target.value)}
                         placeholder="฿ ยอด"
-                        className="w-20 rounded-lg border border-amber-200 bg-white px-2 py-1.5 text-right text-xs outline-none focus:border-amber-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                        className="h-9 w-16 shrink-0 rounded-lg border border-slate-300 bg-white px-2 text-right text-xs outline-none focus:border-amber-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
                       />
                       <button
                         type="button"
@@ -2765,18 +2774,14 @@ export function AdminWorkspace({
                             true
                           )
                         }
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1.5 text-xs font-medium text-emerald-950 hover:bg-amber-600 disabled:opacity-50"
+                        className="inline-flex h-9 w-[4.8rem] shrink-0 items-center justify-center gap-1 rounded-lg bg-amber-500 text-xs font-medium text-emerald-950 hover:bg-amber-600 disabled:opacity-50"
                       >
                         <UserPlus className="h-3.5 w-3.5" />
-                        เพิ่มแขก
+                        แขก
                       </button>
                     </div>
 
-                    <div
-                      className={`space-y-1.5 ${
-                        wuExpandAtt ? "" : "max-h-56 overflow-y-auto pr-0.5"
-                      }`}
-                    >
+                    <div className="max-h-44 space-y-1.5 overflow-y-auto pr-0.5">
                       {wuAttendees.map((a) => {
                         const gKey = getClientSlipGroupKey(a);
                         const isShared = wuComputedSlip.sharedKeys.has(gKey);
@@ -2786,11 +2791,9 @@ export function AdminWorkspace({
                         return (
                         <div
                           key={a.id}
-                          className={`flex items-center justify-between gap-2 rounded-lg border bg-white px-3 transition dark:bg-neutral-900 ${
-                            wuExpandAtt ? "py-2.5" : "py-2"
-                          } ${
+                          className={`flex items-center justify-between gap-2 rounded-lg border bg-white px-3 py-2 transition dark:bg-neutral-900 ${
                             a.attended
-                              ? "border-emerald-300 dark:border-emerald-800"
+                              ? "border-emerald-300/90 dark:border-emerald-800"
                               : "border-slate-200 dark:border-neutral-700"
                           }`}
                         >
@@ -2807,7 +2810,7 @@ export function AdminWorkspace({
                                   )
                                 )
                               }
-                              className="h-5 w-5 shrink-0 accent-emerald-700"
+                              className="h-4 w-4 shrink-0 accent-emerald-700"
                             />
                             <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-medium text-slate-800 dark:text-neutral-100">
                               <span className="truncate">{a.name}</span>
@@ -2853,7 +2856,7 @@ export function AdminWorkspace({
                               }}
                               placeholder={`฿${a.slipUrl ? feePerPersonDefault : "-"}`}
                               title="ยอดโอนจริงในสลิป (ปล่อยว่าง=คิดตามค่าธรรมเนียมปกติ)"
-                              className="w-16 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-1 text-right text-[11px] font-medium text-slate-700 outline-none focus:border-emerald-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
+                              className="h-7 w-16 rounded-md border border-slate-200 bg-slate-50 px-1.5 text-right text-[11px] font-medium text-slate-700 outline-none focus:border-emerald-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
                             />
                             {a.slipUrl && (
                               <button
@@ -2883,49 +2886,49 @@ export function AdminWorkspace({
                   </div>
 
                   {/* 4. Finance Summary */}
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/25">
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 dark:border-emerald-900/60 dark:bg-emerald-950/25">
+                    <div className="mb-2.5 flex items-center justify-between gap-2">
                       <p className="text-xs font-medium text-emerald-900 dark:text-emerald-300">
                         4. สรุปการเงินรอบนี้
                       </p>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex shrink-0 items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => openWuFinanceModal("รายจ่าย")}
-                          className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-medium text-white shadow-sm transition hover:bg-rose-700"
+                          className="inline-flex h-7 items-center gap-1 rounded-lg bg-rose-600 px-2.5 text-[11px] font-medium text-white shadow-sm transition hover:bg-rose-700"
                         >
                           <Plus className="h-3 w-3" />
-                          เพิ่มรายจ่าย
+                          รายจ่าย
                         </button>
                         <button
                           type="button"
                           onClick={() => openWuFinanceModal("รายรับ")}
-                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-medium text-emerald-800 transition hover:bg-emerald-50 dark:border-emerald-800 dark:bg-neutral-900 dark:text-emerald-300"
+                          className="inline-flex h-7 items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 text-[11px] font-medium text-emerald-800 transition hover:bg-emerald-50 dark:border-emerald-800 dark:bg-neutral-900 dark:text-emerald-300"
                         >
                           <Plus className="h-3 w-3" />
                           รายรับอื่น
                         </button>
                       </div>
                     </div>
-                    <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                      <div className="rounded-lg bg-white p-2 dark:bg-neutral-900">
+                    <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
+                      <div className="rounded-lg border border-emerald-100 bg-white p-2.5 dark:border-neutral-800 dark:bg-neutral-900">
                         <p className="text-[10px] text-slate-500">ยอดยกมา+รับ</p>
-                        <p className="font-semibold text-emerald-700 dark:text-emerald-400">
+                        <p className="mt-0.5 font-semibold text-emerald-700 dark:text-emerald-400">
                           ฿
                           {(
                             wuFinance.prevBalance + wuRoundIncome
                           ).toLocaleString()}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-white p-2 dark:bg-neutral-900">
+                      <div className="rounded-lg border border-rose-100 bg-white p-2.5 dark:border-neutral-800 dark:bg-neutral-900">
                         <p className="text-[10px] text-slate-500">รายจ่าย</p>
-                        <p className="font-semibold text-rose-600 dark:text-rose-400">
+                        <p className="mt-0.5 font-semibold text-rose-600 dark:text-rose-400">
                           ฿{wuRoundExpense.toLocaleString()}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-white p-2 dark:bg-neutral-900">
+                      <div className="rounded-lg border border-amber-100 bg-white p-2.5 dark:border-neutral-800 dark:bg-neutral-900">
                         <p className="text-[10px] text-slate-500">คงเหลือยกไป</p>
-                        <p className="font-semibold text-amber-600 dark:text-amber-400">
+                        <p className="mt-0.5 font-semibold text-amber-600 dark:text-amber-400">
                           ฿{wuNetBalance.toLocaleString()}
                         </p>
                       </div>
@@ -3051,6 +3054,254 @@ export function AdminWorkspace({
       )}
 
       {/* ====================================================================
+       * SUB-MODAL: FULL-VIEW ATTENDANCE CHECKLIST (เห็นรายชื่อทั้งหมด + ติ๊กง่าย)
+       * ==================================================================== */}
+      {wrapUpOpen && wuExpandAtt && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm sm:p-4"
+          onClick={() => setWuExpandAtt(false)}
+        >
+          <div
+            className="flex h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-neutral-800 dark:bg-neutral-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5 dark:border-neutral-800">
+              <div>
+                <h3 className="text-base font-semibold text-emerald-950 dark:text-emerald-300">
+                  เช็คชื่อทั้งหมด (ครั้งที่ {wrapUpSessionId})
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                  มาจริง{" "}
+                  <b className="text-amber-600 dark:text-amber-400">
+                    {wuAttendees.filter((a) => a.attended).length}
+                  </b>{" "}
+                  / {wuAttendees.length} คน — แตะชื่อสมาชิกด้านล่างเพื่อเพิ่มได้ทันที
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWuExpandAtt(false)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-rose-500 dark:hover:bg-neutral-800"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5 border-b border-slate-100 p-4 dark:border-neutral-800">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                <input
+                  type="text"
+                  value={wuAttSearch}
+                  onChange={(e) => setWuAttSearch(e.target.value)}
+                  placeholder="ค้นหาชื่อเล่น / ชื่อจริง / Facebook..."
+                  className="h-9 w-full rounded-lg border border-slate-300 bg-slate-50 pl-9 pr-3 text-xs outline-none focus:border-emerald-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+                />
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={wuGuestName}
+                  onChange={(e) => setWuGuestName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && wuGuestName.trim()) {
+                      e.preventDefault();
+                      void handleAddGuest(
+                        wrapUpSessionId,
+                        wuGuestName,
+                        wuGuestAmount,
+                        true
+                      );
+                    }
+                  }}
+                  placeholder="+ แขกพิเศษ / คนนอก (ไม่ลงทะเบียนสมาชิก)"
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs outline-none focus:border-amber-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+                />
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={wuGuestAmount}
+                  onChange={(e) => setWuGuestAmount(e.target.value)}
+                  placeholder="฿ ยอด"
+                  className="h-9 w-16 shrink-0 rounded-lg border border-slate-300 bg-white px-2 text-right text-xs outline-none focus:border-amber-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+                />
+                <button
+                  type="button"
+                  disabled={!wuGuestName.trim() || wuAddingPerson}
+                  onClick={() =>
+                    void handleAddGuest(
+                      wrapUpSessionId,
+                      wuGuestName,
+                      wuGuestAmount,
+                      true
+                    )
+                  }
+                  className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-amber-500 px-3 text-xs font-medium text-emerald-950 hover:bg-amber-600 disabled:opacity-50"
+                >
+                  <UserPlus className="h-3.5 w-3.5" />
+                  แขก
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 space-y-4 overflow-y-auto p-4">
+              {/* Registered / Added in this session */}
+              <div>
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+                  รายชื่อในรอบนี้ ({wuAttendees.length})
+                </p>
+                <div className="space-y-1.5">
+                  {wuAttendees
+                    .filter((a) => {
+                      const q = wuAttSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        a.name.toLowerCase().includes(q) ||
+                        a.nickname.toLowerCase().includes(q) ||
+                        a.facebook.toLowerCase().includes(q)
+                      );
+                    })
+                    .map((a) => {
+                      const gKey = getClientSlipGroupKey(a);
+                      const isShared = wuComputedSlip.sharedKeys.has(gKey);
+                      return (
+                        <div
+                          key={`full-${a.id}`}
+                          className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 transition ${
+                            a.attended
+                              ? "border-emerald-300 bg-emerald-50/60 dark:border-emerald-800 dark:bg-emerald-950/25"
+                              : "border-slate-200 bg-white dark:border-neutral-800 dark:bg-neutral-900"
+                          }`}
+                        >
+                          <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+                            <input
+                              type="checkbox"
+                              checked={a.attended}
+                              onChange={() =>
+                                setWuAttendees((prev) =>
+                                  prev.map((x) =>
+                                    x.id === a.id
+                                      ? { ...x, attended: !x.attended }
+                                      : x
+                                  )
+                                )
+                              }
+                              className="h-5 w-5 shrink-0 accent-emerald-700"
+                            />
+                            <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-medium text-slate-800 dark:text-neutral-100">
+                              <span className="truncate">{a.name}</span>
+                              {a.isGuest && (
+                                <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+                                  แขก
+                                </span>
+                              )}
+                              {isShared && (
+                                <span className="rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-800 dark:bg-sky-900/50 dark:text-sky-300">
+                                  สลิปร่วม
+                                </span>
+                              )}
+                            </span>
+                          </label>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <input
+                              key={`full-amt-${a.id}-${a.slipAmount ?? "none"}`}
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              defaultValue={
+                                a.slipAmount !== null && a.slipAmount !== undefined
+                                  ? String(a.slipAmount)
+                                  : ""
+                              }
+                              onBlur={(e) =>
+                                void handleUpdateRowSlipAmount(a, e.target.value, true)
+                              }
+                              placeholder={`฿${a.slipUrl ? feePerPersonDefault : "-"}`}
+                              className="h-8 w-16 rounded-lg border border-slate-200 bg-white px-1.5 text-right text-xs font-medium outline-none focus:border-emerald-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
+                            />
+                            {a.slipUrl && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onPreviewImage(a.slipUrl, `สลิปของ ${a.name}`)
+                                }
+                                className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-100/60 dark:hover:bg-emerald-950/40"
+                                title="ดูสลิป"
+                              >
+                                <Receipt className="h-4 w-4" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => void handleWuDeleteAttendee(a)}
+                              className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
+                              title="ลบออก"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                </div>
+              </div>
+
+              {/* All other existing members for 1-tap Walk-in */}
+              <div>
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-neutral-400">
+                  สมาชิกอื่นที่ยังไม่ลงชื่อ ({wuNotRegisteredMembers.length}) — แตะเพื่อเพิ่มทันที
+                </p>
+                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                  {wuNotRegisteredMembers
+                    .filter((m) => {
+                      const q = wuAttSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        m.name.toLowerCase().includes(q) ||
+                        m.nickname.toLowerCase().includes(q) ||
+                        m.facebook.toLowerCase().includes(q) ||
+                        m.id.toLowerCase().includes(q)
+                      );
+                    })
+                    .map((m) => (
+                      <button
+                        key={`mem-${m.id}`}
+                        type="button"
+                        disabled={wuAddingPerson}
+                        onClick={() => void handleWuAddWalkIn(m.id)}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs transition hover:border-emerald-400 hover:bg-emerald-50 disabled:opacity-50 dark:border-neutral-800 dark:bg-neutral-800/50 dark:hover:border-emerald-700 dark:hover:bg-emerald-950/30"
+                      >
+                        <span className="min-w-0 truncate">
+                          <span className="font-medium text-slate-800 dark:text-neutral-100">
+                            {m.nickname || m.name}
+                          </span>
+                          <span className="ml-1.5 text-[10px] text-slate-500 dark:text-neutral-400">
+                            ({m.name})
+                          </span>
+                        </span>
+                        <Plus className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      </button>
+                    ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-100 p-4 dark:border-neutral-800">
+              <button
+                type="button"
+                onClick={() => setWuExpandAtt(false)}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-emerald-900"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                เสร็จสิ้น ({wuAttendees.filter((a) => a.attended).length} คนมาจริง)
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ====================================================================
        * SUB-MODAL: QUICK ADD EXPENSE / INCOME FROM WRAP-UP
        * ==================================================================== */}
       {wrapUpOpen && wuFinModalOpen && (
@@ -3133,7 +3384,6 @@ export function AdminWorkspace({
               <input
                 type="text"
                 required
-                autoFocus
                 value={wuFinName}
                 onChange={(e) => setWuFinName(e.target.value)}
                 placeholder={
