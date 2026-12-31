@@ -626,12 +626,114 @@ export function AdminWorkspace({
   const [wuGuestName, setWuGuestName] = useState("");
   const [wuGuestAmount, setWuGuestAmount] = useState("");
   const [wuAddingPerson, setWuAddingPerson] = useState(false);
+  const [wuFinModalOpen, setWuFinModalOpen] = useState(false);
+  const [wuFinType, setWuFinType] = useState<"รายจ่าย" | "รายรับ">("รายจ่าย");
+  const [wuFinName, setWuFinName] = useState("");
+  const [wuFinAmount, setWuFinAmount] = useState("");
+  const [wuFinSlipUrl, setWuFinSlipUrl] = useState("");
+  const [wuFinSaving, setWuFinSaving] = useState(false);
   const [wuFinance, setWuFinance] = useState({
     prevBalance: 0,
     liveSlipIncome: 0,
-    otherIncomes: [] as Array<{ itemName: string; amount: number }>,
-    expenses: [] as Array<{ itemName: string; amount: number }>,
+    otherIncomes: [] as Array<{
+      id?: string;
+      itemName: string;
+      amount: number;
+      slipUrl?: string;
+    }>,
+    expenses: [] as Array<{
+      id?: string;
+      itemName: string;
+      amount: number;
+      slipUrl?: string;
+    }>,
   });
+
+  function openWuFinanceModal(type: "รายจ่าย" | "รายรับ") {
+    setWuFinType(type);
+    setWuFinName("");
+    setWuFinAmount("");
+    setWuFinSlipUrl("");
+    setWuFinModalOpen(true);
+  }
+
+  async function handleWuSaveFinance(e: React.FormEvent) {
+    e.preventDefault();
+    if (!wrapUpSessionId || !wuFinName.trim() || !wuFinAmount.trim()) return;
+    const amt = Number(wuFinAmount);
+    if (isNaN(amt) || amt <= 0) {
+      onToast("error", "กรุณาระบุจำนวนเงินให้ถูกต้อง");
+      return;
+    }
+    setWuFinSaving(true);
+    try {
+      const res = await fetch("/api/admin/finance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: wuFinType,
+          itemName: wuFinName.trim(),
+          amount: amt,
+          sessionId: wrapUpSessionId,
+          slipUrl: wuFinSlipUrl,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "บันทึกรายการไม่สำเร็จ");
+      const rec = json.record as {
+        id: string;
+        itemName: string;
+        amount: number;
+        type: "รายรับ" | "รายจ่าย";
+        slipUrl?: string;
+      };
+      setWuFinance((prev) =>
+        rec.type === "รายจ่าย"
+          ? { ...prev, expenses: [...prev.expenses, rec] }
+          : { ...prev, otherIncomes: [...prev.otherIncomes, rec] }
+      );
+      setWuFinModalOpen(false);
+      setWuFinName("");
+      setWuFinAmount("");
+      setWuFinSlipUrl("");
+      onToast("success", `เพิ่ม${rec.type} "${rec.itemName}" เรียบร้อยแล้ว`);
+      void onRefresh();
+    } catch (err) {
+      onToast("error", err instanceof Error ? err.message : "เกิดข้อผิดพลาด");
+    } finally {
+      setWuFinSaving(false);
+    }
+  }
+
+  async function handleWuDeleteFinance(
+    type: "รายจ่าย" | "รายรับ",
+    item: { id?: string; itemName: string; amount: number }
+  ) {
+    if (!item.id) return;
+    if (!confirm(`ลบรายการ "${item.itemName}" (฿${item.amount.toLocaleString()})?`)) {
+      return;
+    }
+    try {
+      const res = await fetch(
+        `/api/admin/finance?id=${encodeURIComponent(item.id)}`,
+        { method: "DELETE" }
+      );
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "ลบไม่สำเร็จ");
+      setWuFinance((prev) =>
+        type === "รายจ่าย"
+          ? { ...prev, expenses: prev.expenses.filter((x) => x.id !== item.id) }
+          : {
+              ...prev,
+              otherIncomes: prev.otherIncomes.filter((x) => x.id !== item.id),
+            }
+      );
+      onToast("success", json.message || "ลบรายการเรียบร้อยแล้ว");
+      void onRefresh();
+    } catch (err) {
+      onToast("error", err instanceof Error ? err.message : "เกิดข้อผิดพลาด");
+    }
+  }
 
   const wuComputedSlip = useMemo(
     () => computeSlipIncomeClient(wuAttendees, feePerPersonDefault),
@@ -2782,9 +2884,29 @@ export function AdminWorkspace({
 
                   {/* 4. Finance Summary */}
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/25">
-                    <p className="mb-2 text-xs font-medium text-emerald-900 dark:text-emerald-300">
-                      4. สรุปการเงินรอบนี้
-                    </p>
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-medium text-emerald-900 dark:text-emerald-300">
+                        4. สรุปการเงินรอบนี้
+                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openWuFinanceModal("รายจ่าย")}
+                          className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-medium text-white shadow-sm transition hover:bg-rose-700"
+                        >
+                          <Plus className="h-3 w-3" />
+                          เพิ่มรายจ่าย
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openWuFinanceModal("รายรับ")}
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-medium text-emerald-800 transition hover:bg-emerald-50 dark:border-emerald-800 dark:bg-neutral-900 dark:text-emerald-300"
+                        >
+                          <Plus className="h-3 w-3" />
+                          รายรับอื่น
+                        </button>
+                      </div>
+                    </div>
                     <div className="grid grid-cols-3 gap-2 text-center text-xs">
                       <div className="rounded-lg bg-white p-2 dark:bg-neutral-900">
                         <p className="text-[10px] text-slate-500">ยอดยกมา+รับ</p>
@@ -2808,8 +2930,8 @@ export function AdminWorkspace({
                         </p>
                       </div>
                     </div>
-                    <ul className="mt-2 space-y-0.5 text-[11px] text-slate-600 dark:text-neutral-400">
-                      <li>
+                    <ul className="mt-2.5 space-y-1 text-[11px] text-slate-600 dark:text-neutral-400">
+                      <li className="px-1">
                         • ยอดยกมา: ฿{wuFinance.prevBalance.toLocaleString()} |
                         โอนจากสลิป: ฿{wuLiveSlipIncome.toLocaleString()}
                         {wuComputedSlip.sharedKeys.size > 0 && (
@@ -2819,15 +2941,83 @@ export function AdminWorkspace({
                         )}
                       </li>
                       {wuFinance.otherIncomes.map((i, idx) => (
-                        <li key={idx}>
-                          • รายรับอื่น ({i.itemName}): ฿{i.amount.toLocaleString()}
+                        <li
+                          key={i.id || `inc-${idx}`}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200/70 bg-white px-2.5 py-1.5 text-emerald-800 dark:border-emerald-900/50 dark:bg-neutral-900 dark:text-emerald-300"
+                        >
+                          <span className="truncate">
+                            + {i.itemName}: <b>฿{i.amount.toLocaleString()}</b>
+                          </span>
+                          <span className="flex shrink-0 items-center gap-1">
+                            {i.slipUrl && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onPreviewImage(i.slipUrl!, `สลิป: ${i.itemName}`)
+                                }
+                                className="rounded p-0.5 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                                title="ดูใบเสร็จ/สลิป"
+                              >
+                                <Receipt className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                            {i.id && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleWuDeleteFinance("รายรับ", i)
+                                }
+                                className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
+                                title="ลบรายการ"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </span>
                         </li>
                       ))}
                       {wuFinance.expenses.map((e, idx) => (
-                        <li key={idx} className="text-rose-600 dark:text-rose-400">
-                          • รายจ่าย ({e.itemName}): -฿{e.amount.toLocaleString()}
+                        <li
+                          key={e.id || `exp-${idx}`}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-rose-200/70 bg-white px-2.5 py-1.5 text-rose-600 dark:border-rose-900/50 dark:bg-neutral-900 dark:text-rose-400"
+                        >
+                          <span className="truncate">
+                            - {e.itemName}: <b>฿{e.amount.toLocaleString()}</b>
+                          </span>
+                          <span className="flex shrink-0 items-center gap-1">
+                            {e.slipUrl && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onPreviewImage(e.slipUrl!, `ใบเสร็จ: ${e.itemName}`)
+                                }
+                                className="rounded p-0.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                                title="ดูใบเสร็จ/สลิป"
+                              >
+                                <Receipt className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                            {e.id && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void handleWuDeleteFinance("รายจ่าย", e)
+                                }
+                                className="rounded p-0.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
+                                title="ลบรายการ"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </span>
                         </li>
                       ))}
+                      {wuFinance.otherIncomes.length === 0 &&
+                        wuFinance.expenses.length === 0 && (
+                          <li className="px-1 text-[10px] text-slate-400">
+                            ยังไม่มีรายจ่ายหรือรายรับอื่นในรอบนี้ กดปุ่มด้านบนเพื่อเพิ่มได้เลย
+                          </li>
+                        )}
                     </ul>
                   </div>
 
@@ -2857,6 +3047,145 @@ export function AdminWorkspace({
               </form>
             )}
           </div>
+        </div>
+      )}
+
+      {/* ====================================================================
+       * SUB-MODAL: QUICK ADD EXPENSE / INCOME FROM WRAP-UP
+       * ==================================================================== */}
+      {wrapUpOpen && wuFinModalOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+          onClick={() => setWuFinModalOpen(false)}
+        >
+          <form
+            onSubmit={handleWuSaveFinance}
+            className="w-full max-w-md space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-neutral-800 dark:bg-neutral-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-neutral-800">
+              <div>
+                <h3 className="text-base font-semibold text-emerald-950 dark:text-emerald-300">
+                  เพิ่มรายการการเงิน (ครั้งที่ {wrapUpSessionId})
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  บันทึกแล้วจะอัปเดตยอดสรุปผลรอบนี้ให้ทันที
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setWuFinModalOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-rose-500 dark:hover:bg-neutral-800"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setWuFinType("รายจ่าย")}
+                className={`rounded-xl py-2 text-xs font-medium transition ${
+                  wuFinType === "รายจ่าย"
+                    ? "bg-rose-600 text-white shadow-sm"
+                    : "border border-slate-200 bg-slate-50 text-slate-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
+                }`}
+              >
+                รายจ่าย
+              </button>
+              <button
+                type="button"
+                onClick={() => setWuFinType("รายรับ")}
+                className={`rounded-xl py-2 text-xs font-medium transition ${
+                  wuFinType === "รายรับ"
+                    ? "bg-emerald-700 text-white shadow-sm"
+                    : "border border-slate-200 bg-slate-50 text-slate-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
+                }`}
+              >
+                รายรับอื่น
+              </button>
+            </div>
+
+            {/* Quick Suggestion Chips */}
+            <div className="flex flex-wrap gap-1.5">
+              {(wuFinType === "รายจ่าย"
+                ? ["ขนม", "ชา/น้ำดื่ม", "อาหาร", "ค่าสถานที่", "อุปกรณ์"]
+                : ["บริจาคสมทบ", "ส่วนต่างคงเหลือ", "สนับสนุนค่าอาหาร"]
+              ).map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setWuFinName(preset)}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
+                    wuFinName === preset
+                      ? wuFinType === "รายจ่าย"
+                        ? "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
+                        : "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                      : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
+                  }`}
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <input
+                type="text"
+                required
+                autoFocus
+                value={wuFinName}
+                onChange={(e) => setWuFinName(e.target.value)}
+                placeholder={
+                  wuFinType === "รายจ่าย"
+                    ? "ชื่อรายการ (เช่น ขนม, ชา)"
+                    : "ชื่อรายการ (เช่น บริจาค)"
+                }
+                className="rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-600 sm:col-span-2 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+              />
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                required
+                value={wuFinAmount}
+                onChange={(e) => setWuFinAmount(e.target.value)}
+                placeholder="บาท"
+                className="rounded-xl border border-slate-300 px-3 py-2 text-right text-sm outline-none focus:border-emerald-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
+              />
+            </div>
+
+            <InstantSlipUploader
+              folder="finance"
+              compact
+              value={wuFinSlipUrl}
+              onChange={setWuFinSlipUrl}
+              onPreview={(u) => onPreviewImage(u, "ใบเสร็จ/สลิป")}
+              label="แนบใบเสร็จ / สลิป (ถ้ามี — อัปโหลดทันที)"
+            />
+
+            <div className="flex gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setWuFinModalOpen(false)}
+                className="flex-1 rounded-xl border border-slate-200 py-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="submit"
+                disabled={wuFinSaving}
+                className={`flex flex-[2] items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-medium text-white shadow-sm disabled:opacity-60 ${
+                  wuFinType === "รายจ่าย"
+                    ? "bg-rose-600 hover:bg-rose-700"
+                    : "bg-emerald-700 hover:bg-emerald-800"
+                }`}
+              >
+                {wuFinSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                บันทึกรายการ
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
