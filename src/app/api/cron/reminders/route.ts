@@ -25,12 +25,13 @@ export async function GET(req: Request) {
 
   const url = new URL(req.url);
   const mode = url.searchParams.get("mode") || "daily";
-  const force = Boolean(admin) && url.searchParams.get("force") === "1";
+  const force = url.searchParams.get("force") === "1";
+  const skipMarkSent = url.searchParams.get("preview") === "1";
 
   if (mode === "pre_start") {
     const state = await readState(true);
     const result = await runPreStartReminderNotification(state, { force });
-    if (result.sent && result.sessionId) {
+    if (result.sent && result.sessionId && !skipMarkSent) {
       const sid = result.sessionId;
       await mutateState((s) => {
         const list = s.tenMinSentSessionIds || [];
@@ -39,7 +40,7 @@ export async function GET(req: Request) {
         }
       });
     }
-    return NextResponse.json({ ok: true, ...result });
+    return NextResponse.json({ ok: true, preview: skipMarkSent, ...result });
   }
 
   const state = await readState(true);

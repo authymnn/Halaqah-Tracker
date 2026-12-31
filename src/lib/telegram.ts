@@ -283,10 +283,11 @@ export async function runPreStartReminderNotification(
   const nextStartPage = resolveContinuePage(state, target);
   const attCount = state.attendance.filter((a) => a.sessionId === target.id).length;
   const appUrl = getAppUrl(state);
-  const leadText =
-    diffMinutes > 0
-      ? `อีกประมาณ <b>${diffMinutes} นาที</b> จะเริ่มฮาลาเกาะห์แล้ว!`
-      : `ได้เวลาเริ่มฮาลาเกาะห์แล้ว!`;
+  const leadText = options?.force
+    ? `อีกประมาณ <b>10 นาที</b> จะเริ่มฮาลาเกาะห์แล้ว! <i>(ทดสอบแจ้งเตือน)</i>`
+    : diffMinutes > 0
+    ? `อีกประมาณ <b>${diffMinutes} นาที</b> จะเริ่มฮาลาเกาะห์แล้ว!`
+    : `ได้เวลาเริ่มฮาลาเกาะห์แล้ว!`;
 
   let msg = `⏰ <b>${leadText} (ครั้งที่ ${target.id})</b>\n`;
   msg += `🕒 เวลา: ${escapeHtml(target.startTime)}${
