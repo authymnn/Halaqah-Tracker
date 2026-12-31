@@ -2,9 +2,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
-  /* Compact proportional mobile scale (~81%) to match crisp zoomed-out view on phones */
+  /* Compact proportional mobile scale (~72%) so hero card + full chart fit cleanly on phones */
   html {
-    font-size: 13px;
+    font-size: 11.5px;
   }
 
   @media (min-width: 640px) {

@@ -60,16 +60,6 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
 
   // Theme
   const [isDark, setIsDark] = useState(false);
-  const [scrolledPastHero, setScrolledPastHero] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => {
-      setScrolledPastHero(window.scrollY > 260);
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
   useEffect(() => {
     const saved = localStorage.getItem("hlq_theme");
     const prefersDark =
@@ -1035,15 +1025,9 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
         )}
       </main>
 
-      {/* Floating Action Buttons on Dashboard (hidden at top on mobile to never overlap hero CTAs) */}
+      {/* Floating Action Buttons on Dashboard (always visible) */}
       {view === "dashboard" && (
-        <div
-          className={`fixed bottom-4 right-4 z-30 flex flex-col items-end gap-2 transition-all duration-200 sm:bottom-5 sm:right-5 sm:gap-2.5 ${
-            scrolledPastHero
-              ? "translate-y-0 opacity-100 pointer-events-auto"
-              : "translate-y-3 opacity-0 pointer-events-none sm:translate-y-0 sm:opacity-100 sm:pointer-events-auto"
-          }`}
-        >
+        <div className="fixed bottom-4 right-4 z-30 flex flex-col items-end gap-2 sm:bottom-5 sm:right-5 sm:gap-2.5">
           {up && adminUser && (
             <button
               type="button"
