@@ -4,12 +4,49 @@ import {
   getBangkokTimestamp,
   mutateState,
   readState,
+  recalculateBalancesFrom,
   roundMoney,
   toPreviewImageUrl,
 } from "@/lib/store";
 import { mirrorToGoogleSheet } from "@/lib/sheet-mirror";
+import type { FinanceRecord, HalaqahState } from "@/types/halaqah";
 
 export const dynamic = "force-dynamic";
+
+function applyFinanceDeltaToWrappedSession(
+  state: HalaqahState,
+  sessionId: number,
+  type: "รายรับ" | "รายจ่าย",
+  deltaAmount: number
+): void {
+  if (!sessionId || !deltaAmount) return;
+  const session = state.sessions.find((s) => s.id === sessionId);
+  if (!session || !session.isWrappedUp) return;
+
+  if (type === "รายจ่าย") {
+    session.expense = Math.max(0, roundMoney((Number(session.expense) || 0) + deltaAmount));
+  } else {
+    session.income = Math.max(0, roundMoney((Number(session.income) || 0) + deltaAmount));
+  }
+}
+
+function syncWrappedSessionFeeIncome(
+  state: HalaqahState,
+  sessionId: number,
+  newFeeAmount: number
+): void {
+  const session = state.sessions.find((s) => s.id === sessionId);
+  if (!session || !session.isWrappedUp) return;
+  const otherIncomes = state.finance
+    .filter(
+      (f) =>
+        f.sessionId === sessionId &&
+        f.type === "รายรับ" &&
+        !f.itemName.includes("เก็บเงิน")
+    )
+    .reduce((acc, f) => acc + (Number(f.amount) || 0), 0);
+  session.income = roundMoney(newFeeAmount + otherIncomes);
+}
 
 export async function GET(req: Request) {
   const admin = await getAdminSession();
@@ -73,6 +110,8 @@ export async function POST(req: Request) {
           existingFee.amount = amount;
           existingFee.date = getBangkokTimestamp();
           if (slipUrl) existingFee.slipUrl = slipUrl;
+          syncWrappedSessionFeeIncome(state, sessionId, amount);
+          recalculateBalancesFrom(state, sessionId);
           return { record: { ...existingFee }, stateSnapshot: state, replaced: true };
         }
       }
@@ -81,16 +120,27 @@ export async function POST(req: Request) {
         .toString(36)
         .slice(2, 5)
         .toUpperCase()}`;
-      const record = {
+      const record: FinanceRecord = {
         id,
         date: getBangkokTimestamp(),
         itemName,
-        type: type as "รายรับ" | "รายจ่าย",
+        type,
         amount,
         sessionId,
         slipUrl,
       };
       state.finance.unshift(record);
+
+      // Keep wrapped-up session totals & running balances automatically in sync
+      if (sessionId > 0) {
+        if (replaceMatchingFee && type === "รายรับ" && itemName.includes("เก็บเงิน")) {
+          syncWrappedSessionFeeIncome(state, sessionId, amount);
+        } else {
+          applyFinanceDeltaToWrappedSession(state, sessionId, type, amount);
+        }
+        recalculateBalancesFrom(state, sessionId);
+      }
+
       return { record, stateSnapshot: state, replaced: false };
     });
 
@@ -102,8 +152,8 @@ export async function POST(req: Request) {
       success: true,
       record: res.record,
       message: res.replaced
-        ? "อัปเดตรายการเก็บเงินผู้เข้าร่วมเดิมเรียบร้อยแล้ว"
-        : "บันทึกรายการการเงินเรียบร้อยแล้ว",
+        ? "อัปเดตรายการเก็บเงินผู้เข้าร่วมและยอดคงเหลือเรียบร้อยแล้ว"
+        : "บันทึกรายการการเงินและอัปเดตยอดเรียบร้อยแล้ว",
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "ไม่สามารถบันทึกรายการได้";
@@ -127,11 +177,29 @@ export async function PATCH(req: Request) {
     const res = await mutateState((state) => {
       const rec = state.finance.find((f) => f.id === id);
       if (!rec) throw new Error("ไม่พบรายการการเงินนี้");
+
+      const oldSessionId = rec.sessionId;
+      const oldType = rec.type;
+      const oldAmount = Number(rec.amount) || 0;
+
       if (body.itemName !== undefined) rec.itemName = String(body.itemName).trim();
       if (body.type === "รายรับ" || body.type === "รายจ่าย") rec.type = body.type;
       if (body.amount !== undefined) rec.amount = roundMoney(Number(body.amount) || 0);
       if (body.sessionId !== undefined) rec.sessionId = Number(body.sessionId) || 0;
       if (typeof body.slipUrl === "string") rec.slipUrl = body.slipUrl.trim();
+
+      // Revert old delta & apply new delta on wrapped-up sessions
+      applyFinanceDeltaToWrappedSession(state, oldSessionId, oldType, -oldAmount);
+      applyFinanceDeltaToWrappedSession(state, rec.sessionId, rec.type, rec.amount);
+
+      const minSid = Math.min(
+        oldSessionId > 0 ? oldSessionId : Infinity,
+        rec.sessionId > 0 ? rec.sessionId : Infinity
+      );
+      if (Number.isFinite(minSid)) {
+        recalculateBalancesFrom(state, minSid);
+      }
+
       return { record: { ...rec }, stateSnapshot: state };
     });
 
@@ -142,7 +210,7 @@ export async function PATCH(req: Request) {
     return NextResponse.json({
       success: true,
       record: res.record,
-      message: "แก้ไขรายการการเงินเรียบร้อยแล้ว",
+      message: "แก้ไขรายการการเงินและคำนวณยอดใหม่เรียบร้อยแล้ว",
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "ไม่สามารถแก้ไขรายการได้";
@@ -166,12 +234,21 @@ export async function DELETE(req: Request) {
     await mutateState((state) => {
       const idx = state.finance.findIndex((f) => f.id === id);
       if (idx === -1) throw new Error("ไม่พบรายการการเงินนี้");
-      state.finance.splice(idx, 1);
+      const [removed] = state.finance.splice(idx, 1);
+      if (removed.sessionId > 0) {
+        applyFinanceDeltaToWrappedSession(
+          state,
+          removed.sessionId,
+          removed.type,
+          -(Number(removed.amount) || 0)
+        );
+        recalculateBalancesFrom(state, removed.sessionId);
+      }
     });
 
     return NextResponse.json({
       success: true,
-      message: "ลบรายการการเงินเรียบร้อยแล้ว",
+      message: "ลบรายการการเงินและคำนวณยอดใหม่เรียบร้อยแล้ว",
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "ไม่สามารถลบรายการได้";

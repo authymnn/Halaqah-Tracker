@@ -11,11 +11,19 @@ function getTelegramConfig() {
   return { token, chatId, configured: Boolean(token && chatId) };
 }
 
+function escapeHtml(text: unknown): string {
+  return String(text ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
 function getAppUrl(state: HalaqahState): string {
   return (
     state.settings.webAppUrl ||
     process.env.NEXT_PUBLIC_APP_URL ||
-    "https://halaqah-tracker.vercel.app"
+    "https://halaqah-tracker-azure.vercel.app"
   );
 }
 
@@ -80,22 +88,22 @@ export async function notifyRegistrationUpdate(
   const appUrl = getAppUrl(state);
 
   let msg = `🕌 <b>อัปเดตรายชื่อฮาลาเกาะห์ ครั้งที่ ${session.id}</b>\n`;
-  msg += `📅 วันที่: ${dateDisplay} (${dayName})\n`;
-  msg += `⏰ เวลา: ${timeStr}\n`;
-  msg += `📍 สถานที่: ${session.location}\n`;
-  msg += `📖 หนังสือ: ${session.book}\n\n`;
+  msg += `📅 วันที่: ${dateDisplay} (${escapeHtml(dayName)})\n`;
+  msg += `⏰ เวลา: ${escapeHtml(timeStr)}\n`;
+  msg += `📍 สถานที่: ${escapeHtml(session.location)}\n`;
+  msg += `📖 หนังสือ: ${escapeHtml(session.book)}\n\n`;
 
   if (state.settings.accountNum) {
     msg += `💳 <b>บัญชีสำหรับโอนเงิน (คนละ ${fee} บาท):</b>\n`;
-    msg += `${state.settings.bankName} (${state.settings.accountName})\n`;
-    msg += `<code>${state.settings.accountNum}</code>\n\n`;
+    msg += `${escapeHtml(state.settings.bankName)} (${escapeHtml(state.settings.accountName)})\n`;
+    msg += `<code>${escapeHtml(state.settings.accountNum)}</code>\n\n`;
   }
 
-  msg += `👉 <b>เข้าไปลงชื่อ/แนบสลิปได้ที่:</b> ${appUrl}\n\n`;
+  msg += `👉 <b>เข้าไปลงชื่อ/แนบสลิปได้ที่:</b> ${escapeHtml(appUrl)}\n\n`;
   msg += `👥 <b>ลงชื่อแล้วทั้งหมด ${attRows.length} คน</b>\n`;
   if (attRows.length > 0) {
     attRows.forEach((a, idx) => {
-      msg += `${idx + 1}. ${a.nickname}${a.slipUrl ? " ✅" : ""}\n`;
+      msg += `${idx + 1}. ${escapeHtml(a.nickname)}${a.slipUrl ? " ✅" : ""}\n`;
     });
   } else {
     msg += `- ยังไม่มีผู้ลงชื่อ -\n`;
@@ -113,11 +121,11 @@ export async function notifyNewSession(
   const appUrl = getAppUrl(state);
 
   let msg = `📢 <b>เปิดลงชื่อฮาลาเกาะห์ ครั้งที่ ${session.id} แล้ว!</b>\n`;
-  msg += `📅 วันที่: ${dateDisplay}${dayName ? ` (${dayName})` : ""}\n`;
-  msg += `⏰ เวลา: ${session.startTime} - ${session.endTime} น.\n`;
-  msg += `📍 สถานที่: ${session.location}\n`;
-  msg += `📖 หนังสือ: ${session.book}\n\n`;
-  msg += `👉 เข้าไปลงชื่อได้ที่นี่เลยครับ:\n${appUrl}\n\n`;
+  msg += `📅 วันที่: ${dateDisplay}${dayName ? ` (${escapeHtml(dayName)})` : ""}\n`;
+  msg += `⏰ เวลา: ${escapeHtml(session.startTime)} - ${escapeHtml(session.endTime)} น.\n`;
+  msg += `📍 สถานที่: ${escapeHtml(session.location)}\n`;
+  msg += `📖 หนังสือ: ${escapeHtml(session.book)}\n\n`;
+  msg += `👉 เข้าไปลงชื่อได้ที่นี่เลยครับ:\n${escapeHtml(appUrl)}\n\n`;
   msg += `📝 <b>ขั้นตอนการลงชื่อ:</b>\n`;
   msg += `1. กดลิงก์ด้านบนเพื่อเข้าสู่ระบบ\n`;
   msg += `2. พิมพ์ค้นหาชื่อของตัวเอง (ชื่อเล่น หรือ Facebook)\n`;
@@ -139,10 +147,10 @@ export async function notifyWrapUp(
   let msg = `🕌 <b>สรุปผลฮาลาเกาะห์ ครั้งที่ ${session.id}</b>\n`;
   msg += `📅 วันที่: ${dateDisplay}\n`;
   if (session.startTime) {
-    msg += `⏰ เวลา: ${session.startTime} - ${session.endTime} น.\n`;
+    msg += `⏰ เวลา: ${escapeHtml(session.startTime)} - ${escapeHtml(session.endTime)} น.\n`;
   }
-  msg += `📍 สถานที่: ${session.location}\n`;
-  msg += `📖 หนังสือ: ${session.book}\n`;
+  msg += `📍 สถานที่: ${escapeHtml(session.location)}\n`;
+  msg += `📖 หนังสือ: ${escapeHtml(session.book)}\n`;
   msg += `🔖 หน้าที่อ่าน: ${session.startPage ?? "-"} ถึง ${session.endPage ?? "-"} (รวม ${session.totalPages ?? 0} หน้า)\n`;
   msg += `👥 ผู้เข้าร่วม: ${attendedCount} / ${registeredCount} คน\n\n`;
 
@@ -169,17 +177,17 @@ export async function runDailyReminderNotification(
 
   if (diffDays === 0 && !latest.isWrappedUp) {
     const att = state.attendance.filter((a) => a.sessionId === latest.id);
-    const hasSlip = att.filter((a) => a.slipUrl).map((a) => a.nickname);
-    const noSlip = att.filter((a) => !a.slipUrl).map((a) => a.nickname);
+    const hasSlip = att.filter((a) => a.slipUrl).map((a) => escapeHtml(a.nickname));
+    const noSlip = att.filter((a) => !a.slipUrl).map((a) => escapeHtml(a.nickname));
 
     let msg = `⏳ <b>แจ้งเตือนฮาลาเกาะห์วันนี้! (ครั้งที่ ${latest.id})</b>\n`;
     if (latest.startTime) {
-      msg += `⏰ เวลาจัดกิจกรรม: ${latest.startTime} - ${latest.endTime} น.\n`;
+      msg += `⏰ เวลาจัดกิจกรรม: ${escapeHtml(latest.startTime)} - ${escapeHtml(latest.endTime)} น.\n`;
     }
     msg += `ใครยังไม่ลงชื่อ หรือยังไม่ยืนยันสลิป รีบเข้าไปจัดการได้เลยนะครับ\n\n`;
     msg += `✅ <b>ยืนยันแล้ว (${hasSlip.length} คน):</b>\n${hasSlip.join(", ") || "-"}\n\n`;
     msg += `📝 <b>ลงชื่อแล้วแต่ยังไม่ส่งสลิป (${noSlip.length} คน):</b>\n${noSlip.join(", ") || "-"}\n\n`;
-    msg += `👉 เข้าใช้งานระบบ:\n${appUrl}`;
+    msg += `👉 เข้าใช้งานระบบ:\n${escapeHtml(appUrl)}`;
 
     const res = await sendTelegramMessage(msg, state);
     return { action: "event_day", sent: res.sent };
@@ -188,7 +196,7 @@ export async function runDailyReminderNotification(
   if (diffDays === 1 && !latest.isWrappedUp) {
     let msg = `⚠️ <b>แจ้งเตือนแอดมิน: ยังไม่ได้สรุปผลฮาลาเกาะห์!</b>\n`;
     msg += `ฮาลาเกาะห์ครั้งที่ ${latest.id} ผ่านไปแล้ว 1 วัน อย่าลืมเข้าไปเช็คชื่อและกรอกหน้าจบอ่านเพื่อสรุปผลด้วยนะครับ\n\n`;
-    msg += `👉 เข้าไปจัดการได้ที่:\n${appUrl}`;
+    msg += `👉 เข้าไปจัดการได้ที่:\n${escapeHtml(appUrl)}`;
     const res = await sendTelegramMessage(msg, state);
     return { action: "wrapup_reminder", sent: res.sent };
   }
@@ -196,7 +204,7 @@ export async function runDailyReminderNotification(
   if (diffDays === 3) {
     let msg = `🔔 <b>แจ้งเตือนแอดมิน: เตรียมสร้างฮลก.รอบใหม่!</b>\n`;
     msg += `ฮาลาเกาะห์ครั้งที่ ${latest.id} ผ่านไป 3 วันแล้ว สามารถเข้าไปสร้างฮาลาเกาะห์ครั้งใหม่เพื่อเตรียมเปิดลงชื่อได้เลยครับ\n\n`;
-    msg += `👉 สร้างรอบใหม่ได้ที่:\n${appUrl}`;
+    msg += `👉 สร้างรอบใหม่ได้ที่:\n${escapeHtml(appUrl)}`;
     const res = await sendTelegramMessage(msg, state);
     return { action: "create_next_reminder", sent: res.sent };
   }

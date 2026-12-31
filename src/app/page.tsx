@@ -9,7 +9,7 @@ export default async function HomePage() {
     readState(false),
     getAdminSession(),
   ]);
-  const initialData = buildPublicDashboard(state);
+  const initialData = buildPublicDashboard(state, Boolean(adminSession));
 
   return (
     <HalaqahApp

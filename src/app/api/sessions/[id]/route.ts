@@ -30,6 +30,7 @@ export async function GET(
     }
 
     const memberMap = new Map(state.members.map((m) => [m.id, m]));
+    const isAdmin = Boolean(adminSession);
     const attendees = state.attendance
       .filter((a) => a.sessionId === sessionId)
       .map((a) => {
@@ -41,11 +42,12 @@ export async function GET(
           name: mem ? `${mem.name} (${mem.nickname})` : a.nickname || a.memberId,
           realName: mem?.name || "-",
           nickname: a.nickname || mem?.nickname || "-",
-          facebook: mem?.facebook || "-",
+          facebook: isAdmin ? mem?.facebook || "-" : "-",
           attended: a.attended,
           timestamp: a.timestamp,
-          slipUrl: a.slipUrl || "",
-          slipPreviewUrl: toPreviewImageUrl(a.slipUrl || ""),
+          hasSlip: Boolean(a.slipUrl),
+          slipUrl: isAdmin ? a.slipUrl || "" : "",
+          slipPreviewUrl: isAdmin ? toPreviewImageUrl(a.slipUrl || "") : "",
         };
       });
 

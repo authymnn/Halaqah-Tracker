@@ -10,7 +10,7 @@ export async function GET() {
       readState(true),
       getAdminSession(),
     ]);
-    const dashboard = buildPublicDashboard(state);
+    const dashboard = buildPublicDashboard(state, Boolean(adminSession));
     return NextResponse.json(
       {
         ...dashboard,

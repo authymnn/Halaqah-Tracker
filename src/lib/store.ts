@@ -221,7 +221,10 @@ export function recalculateBalancesFrom(state: HalaqahState, startSessionId: num
   }
 }
 
-export function buildPublicDashboard(state: HalaqahState): PublicDashboardResponse {
+export function buildPublicDashboard(
+  state: HalaqahState,
+  includePrivateSlips = false
+): PublicDashboardResponse {
   const memberMap = new Map(state.members.map((m) => [m.id, m]));
 
   // Group attendance by sessionId
@@ -275,7 +278,7 @@ export function buildPublicDashboard(state: HalaqahState): PublicDashboardRespon
         fullName: mem ? `${mem.name} (${mem.nickname})` : a.nickname || a.memberId,
         facebook: mem?.facebook || "",
         hasSlip: Boolean(a.slipUrl),
-        slipUrl: a.slipUrl,
+        slipUrl: includePrivateSlips ? a.slipUrl : "",
         attended: a.attended,
         timestamp: a.timestamp,
       };
