@@ -84,6 +84,7 @@ export interface HalaqahState {
   members: Member[];
   attendance: AttendanceRecord[];
   finance: FinanceRecord[];
+  tenMinSentSessionIds?: number[];
 }
 
 export interface ComputedSession extends HalaqahSession {

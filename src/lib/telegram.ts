@@ -211,3 +211,103 @@ export async function runDailyReminderNotification(
 
   return { action: "no_trigger_today", sent: false };
 }
+
+export function resolveContinuePage(
+  state: HalaqahState,
+  session: HalaqahSession
+): number | null {
+  if (session.startPage !== null && session.startPage !== undefined) {
+    return Number(session.startPage);
+  }
+  const sameBookPrev = [...state.sessions]
+    .filter(
+      (s) =>
+        s.id < session.id &&
+        s.book === session.book &&
+        s.endPage !== null &&
+        s.endPage !== undefined
+    )
+    .sort((a, b) => b.id - a.id)[0];
+  if (sameBookPrev && sameBookPrev.endPage !== null) {
+    return Number(sameBookPrev.endPage) + 1;
+  }
+  return null;
+}
+
+export async function runPreStartReminderNotification(
+  state: HalaqahState,
+  options?: { force?: boolean; windowMinutes?: number }
+): Promise<{
+  action: string;
+  sent: boolean;
+  sessionId?: number;
+  diffMinutes?: number;
+}> {
+  const unwrapped = [...state.sessions]
+    .filter((s) => !s.isWrappedUp)
+    .sort((a, b) => a.id - b.id);
+  const target = unwrapped[0];
+  if (!target || !target.date || !target.startTime) {
+    return { action: "no_upcoming_session", sent: false };
+  }
+
+  const sentIds = state.tenMinSentSessionIds || [];
+  if (!options?.force && sentIds.includes(target.id)) {
+    return { action: "already_sent", sent: false, sessionId: target.id };
+  }
+
+  // Parse session start time strictly in Asia/Bangkok (UTC+07:00)
+  const timeMatch = String(target.startTime).trim().match(/^(\d{1,2}):(\d{2})/);
+  if (!timeMatch) {
+    return { action: "invalid_start_time", sent: false, sessionId: target.id };
+  }
+  const hh = timeMatch[1].padStart(2, "0");
+  const mm = timeMatch[2];
+  const startUtcMs = Date.parse(`${target.date}T${hh}:${mm}:00+07:00`);
+  if (isNaN(startUtcMs)) {
+    return { action: "invalid_datetime", sent: false, sessionId: target.id };
+  }
+
+  const diffMinutes = Math.round((startUtcMs - Date.now()) / 60000);
+  const maxWindow = options?.windowMinutes ?? 15;
+
+  if (!options?.force && (diffMinutes < -5 || diffMinutes > maxWindow)) {
+    return {
+      action: "outside_window",
+      sent: false,
+      sessionId: target.id,
+      diffMinutes,
+    };
+  }
+
+  const nextStartPage = resolveContinuePage(state, target);
+  const attCount = state.attendance.filter((a) => a.sessionId === target.id).length;
+  const appUrl = getAppUrl(state);
+  const leadText =
+    diffMinutes > 0
+      ? `อีกประมาณ <b>${diffMinutes} นาที</b> จะเริ่มฮาลาเกาะห์แล้ว!`
+      : `ได้เวลาเริ่มฮาลาเกาะห์แล้ว!`;
+
+  let msg = `⏰ <b>${leadText} (ครั้งที่ ${target.id})</b>\n`;
+  msg += `🕒 เวลา: ${escapeHtml(target.startTime)}${
+    target.endTime ? ` - ${escapeHtml(target.endTime)}` : ""
+  } น.\n`;
+  msg += `📍 สถานที่: ${escapeHtml(target.location)}\n`;
+  msg += `📖 หนังสือ: <b>${escapeHtml(target.book)}</b>\n`;
+  if (nextStartPage !== null) {
+    msg += `🔖 <b>อ่านต่อจากหน้า ${nextStartPage}</b>\n`;
+  }
+  if (target.bookLink) {
+    msg += `📎 ไฟล์หนังสือ: <a href="${escapeHtml(target.bookLink)}">คลิกเพื่อเปิดไฟล์หนังสือ</a>\n`;
+  }
+  msg += `👥 ลงชื่อแล้ว: ${attCount} คน\n\n`;
+  msg += `👉 ดูรายละเอียด / แนบสลิป: ${escapeHtml(appUrl)}`;
+
+  const res = await sendTelegramMessage(msg, state);
+  return {
+    action: "pre_start_10min",
+    sent: res.sent,
+    sessionId: target.id,
+    diffMinutes,
+  };
+}

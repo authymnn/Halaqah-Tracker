@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
-import { readState } from "@/lib/store";
-import { runDailyReminderNotification } from "@/lib/telegram";
+import { mutateState, readState } from "@/lib/store";
+import {
+  runDailyReminderNotification,
+  runPreStartReminderNotification,
+} from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +19,25 @@ export async function GET(req: Request) {
 
   if (!authorized) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const url = new URL(req.url);
+  const mode = url.searchParams.get("mode") || "daily";
+  const force = Boolean(admin) && url.searchParams.get("force") === "1";
+
+  if (mode === "pre_start") {
+    const state = await readState(true);
+    const result = await runPreStartReminderNotification(state, { force });
+    if (result.sent && result.sessionId) {
+      const sid = result.sessionId;
+      await mutateState((s) => {
+        const list = s.tenMinSentSessionIds || [];
+        if (!list.includes(sid)) {
+          s.tenMinSentSessionIds = [...list, sid].slice(-50);
+        }
+      });
+    }
+    return NextResponse.json({ ok: true, ...result });
   }
 
   const state = await readState(true);
