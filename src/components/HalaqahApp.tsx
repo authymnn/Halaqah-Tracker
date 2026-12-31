@@ -60,6 +60,16 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
 
   // Theme
   const [isDark, setIsDark] = useState(false);
+  const [scrolledPastHero, setScrolledPastHero] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolledPastHero(window.scrollY > 260);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   useEffect(() => {
     const saved = localStorage.getItem("hlq_theme");
     const prefersDark =
@@ -271,7 +281,8 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
   async function handleCopyMessengerSummary() {
     if (!up) return;
     const fee = data.settings.defaultFeePerPerson || 30;
-    const url = data.settings.webAppUrl || window.location.origin;
+    const url =
+      data.settings.webAppUrl || "https://authymnn.github.io/Halaqah-Tracker/";
     const lines: string[] = [
       `🕌 อัปเดตรายชื่อฮาลาเกาะห์ ครั้งที่ ${up.id}`,
       `📅 วันที่: ${up.dateDisplay}${up.dayName ? ` (${up.dayName})` : ""}`,
@@ -411,7 +422,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
       </nav>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-2xl px-4 pt-5">
+      <main className="mx-auto max-w-2xl px-3.5 pt-3.5 sm:px-4 sm:pt-5">
         {view === "admin" && adminUser ? (
           <AdminWorkspace
             data={data}
@@ -425,7 +436,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
             onPreviewImage={(url, title) => setLightbox({ url, title })}
           />
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-6">
             {/* ============================================================
              * 1. CURRENT / UPCOMING HALAQAH HERO CARD
              * ============================================================ */}
@@ -1024,16 +1035,22 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
         )}
       </main>
 
-      {/* Floating Action Buttons on Dashboard */}
+      {/* Floating Action Buttons on Dashboard (hidden at top on mobile to never overlap hero CTAs) */}
       {view === "dashboard" && (
-        <div className="fixed bottom-5 right-5 z-30 flex flex-col items-end gap-2.5">
+        <div
+          className={`fixed bottom-4 right-4 z-30 flex flex-col items-end gap-2 transition-all duration-200 sm:bottom-5 sm:right-5 sm:gap-2.5 ${
+            scrolledPastHero
+              ? "translate-y-0 opacity-100 pointer-events-auto"
+              : "translate-y-3 opacity-0 pointer-events-none sm:translate-y-0 sm:opacity-100 sm:pointer-events-auto"
+          }`}
+        >
           {up && adminUser && (
             <button
               type="button"
               onClick={() => openAdminArea("wrapup")}
-              className="flex items-center gap-2 rounded-full border-2 border-white bg-orange-500 px-4 py-2.5 text-xs font-medium text-white shadow-lg transition hover:scale-105 hover:bg-orange-600 dark:border-neutral-900"
+              className="flex items-center gap-1.5 rounded-full border border-white/90 bg-orange-500 px-3.5 py-2 text-xs font-medium text-white shadow-lg transition hover:scale-105 hover:bg-orange-600 dark:border-neutral-900"
             >
-              <CheckCircle2 className="h-4 w-4" />
+              <CheckCircle2 className="h-3.5 w-3.5" />
               สรุปผลรอบนี้
             </button>
           )}
@@ -1041,7 +1058,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
             <button
               type="button"
               onClick={() => setRegOpen(true)}
-              className="flex items-center gap-2 rounded-full bg-amber-400 px-5 py-3.5 text-sm font-semibold text-emerald-950 shadow-lg transition hover:scale-105 hover:bg-amber-500"
+              className="flex items-center gap-1.5 rounded-full bg-amber-400 px-4 py-2.5 text-sm font-semibold text-emerald-950 shadow-lg transition hover:scale-105 hover:bg-amber-500"
             >
               <PenLine className="h-4 w-4" />
               ลงชื่อ
@@ -1051,7 +1068,7 @@ export function HalaqahApp({ initialData, initialAdmin }: HalaqahAppProps) {
               <button
                 type="button"
                 onClick={() => openAdminArea("sessions")}
-                className="flex items-center gap-2 rounded-full bg-emerald-700 px-5 py-3.5 text-sm font-medium text-white shadow-lg transition hover:scale-105 hover:bg-emerald-800"
+                className="flex items-center gap-1.5 rounded-full bg-emerald-700 px-4 py-2.5 text-sm font-medium text-white shadow-lg transition hover:scale-105 hover:bg-emerald-800"
               >
                 <CalendarPlus className="h-5 w-5" />
                 สร้างฮลก.ใหม่

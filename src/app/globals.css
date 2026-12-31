@@ -2,10 +2,21 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  /* Compact proportional mobile scale (~81%) to match crisp zoomed-out view on phones */
+  html {
+    font-size: 13px;
+  }
+
+  @media (min-width: 640px) {
+    html {
+      font-size: 16px;
+    }
+  }
+
   body {
     font-family: var(--font-ibm), system-ui, -apple-system, sans-serif;
     font-weight: 400;
-    line-height: 1.55;
+    line-height: 1.48;
     background-color: #f8fafc;
     color: #0f172a;
     -webkit-font-smoothing: antialiased;

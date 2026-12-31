@@ -23,7 +23,7 @@ function getAppUrl(state: HalaqahState): string {
   return (
     state.settings.webAppUrl ||
     process.env.NEXT_PUBLIC_APP_URL ||
-    "https://halaqah-tracker-azure.vercel.app"
+    "https://authymnn.github.io/Halaqah-Tracker/"
   );
 }
 
