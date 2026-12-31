@@ -11,13 +11,16 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { toClientPreviewUrl } from "./ImageLightbox";
+import type { SlipMeta } from "@/types/halaqah";
 
 interface InstantSlipUploaderProps {
   folder?: "slips" | "finance" | "qr";
   value: string;
   onChange: (url: string) => void;
   /** Optional callback triggered immediately after upload completes (for 1-step instant save!) */
-  onUploaded?: (url: string) => void | Promise<void>;
+  onUploaded?: (url: string, meta?: SlipMeta | null) => void | Promise<void>;
+  /** Optional callback receiving Gemini Vision parsed slip metadata */
+  onSlipMeta?: (meta: SlipMeta) => void;
   onPreview?: (url: string) => void;
   label?: string;
   hint?: string;
@@ -82,6 +85,7 @@ export function InstantSlipUploader({
   value,
   onChange,
   onUploaded,
+  onSlipMeta,
   onPreview,
   label = "แนบสลิปโอนเงิน (แนบแล้วอัปโหลดทันที)",
   hint = "แตะเลือกรูป ลากวาง หรือวางภาพ (Ctrl+V) — ระบบย่อและอัปโหลดให้อัตโนมัติ",
@@ -123,9 +127,13 @@ export function InstantSlipUploader({
         throw new Error(json.error || "อัปโหลดไม่สำเร็จ");
       }
 
+      const slipMeta = (json.slipMeta || null) as SlipMeta | null;
       onChange(json.url);
+      if (slipMeta && onSlipMeta) {
+        onSlipMeta(slipMeta);
+      }
       if (onUploaded) {
-        await onUploaded(json.url);
+        await onUploaded(json.url, slipMeta);
       }
     } catch (err) {
       setLocalPreview("");
@@ -220,7 +228,11 @@ export function InstantSlipUploader({
             {uploading && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-black/35 text-white backdrop-blur-[1px]">
                 <Loader2 className="h-7 w-7 animate-spin text-amber-300" />
-                <span className="text-xs font-semibold">กำลังอัปโหลดสลิป...</span>
+                <span className="text-xs font-semibold">
+                  {folder === "slips"
+                    ? "กำลังอัปโหลดและอ่านยอดสลิป..."
+                    : "กำลังอัปโหลดสลิป..."}
+                </span>
               </div>
             )}
           </div>
@@ -283,7 +295,9 @@ export function InstantSlipUploader({
             <>
               <Loader2 className="mb-1.5 h-7 w-7 animate-spin text-emerald-600" />
               <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                กำลังย่อและอัปโหลดรูปภาพ...
+                {folder === "slips"
+                  ? "กำลังย่อ อัปโหลด และอ่านยอดสลิป..."
+                  : "กำลังย่อและอัปโหลดรูปภาพ..."}
               </p>
             </>
           ) : (

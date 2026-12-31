@@ -14,6 +14,8 @@ import {
   KeyRound,
   Loader2,
   LogOut,
+  Maximize2,
+  Minimize2,
   Plus,
   Receipt,
   RotateCcw,
@@ -61,6 +63,72 @@ interface AttendeeAdminRow {
   attended: boolean;
   timestamp: string;
   slipUrl: string;
+  isGuest?: boolean;
+  hasSlip?: boolean;
+  slipAmount?: number | null;
+  slipRef?: string;
+  isSharedSlip?: boolean;
+  sharedWith?: string[];
+}
+
+function getClientSlipGroupKey(a: AttendeeAdminRow): string {
+  const ref = String(a.slipRef || "").trim().toLowerCase();
+  if (ref) return `ref:${ref}`;
+  const url = String(a.slipUrl || "").trim();
+  if (url) return `url:${url}`;
+  return `att:${a.id}`;
+}
+
+function computeSlipIncomeClient(
+  rows: AttendeeAdminRow[],
+  defaultFee: number
+): {
+  total: number;
+  sharedKeys: Set<string>;
+  sharedNames: Map<string, string[]>;
+} {
+  const groups = new Map<string, AttendeeAdminRow[]>();
+  for (const r of rows) {
+    const hasSlipOrAmount =
+      Boolean(r.slipUrl) ||
+      Boolean(r.hasSlip) ||
+      (r.slipAmount !== null && r.slipAmount !== undefined && Number(r.slipAmount) > 0);
+    if (!hasSlipOrAmount) continue;
+    const key = getClientSlipGroupKey(r);
+    const list = groups.get(key) || [];
+    list.push(r);
+    groups.set(key, list);
+  }
+
+  let total = 0;
+  const sharedKeys = new Set<string>();
+  const sharedNames = new Map<string, string[]>();
+
+  for (const [key, list] of groups.entries()) {
+    if (list.length > 1) {
+      sharedKeys.add(key);
+      sharedNames.set(
+        key,
+        list.map((x) => x.nickname || x.name || x.id)
+      );
+    }
+    const explicitAmounts = list
+      .map((x) =>
+        x.slipAmount !== null && x.slipAmount !== undefined ? Number(x.slipAmount) : NaN
+      )
+      .filter((n) => !isNaN(n) && n > 0);
+    if (explicitAmounts.length > 0) {
+      total += Math.max(...explicitAmounts);
+    } else {
+      total += list.length * defaultFee;
+    }
+  }
+
+  return {
+    total: Math.round(total * 100) / 100,
+    sharedKeys,
+    sharedNames,
+  };
 }
 
 interface MemberWithCount extends PublicMember {
@@ -101,6 +169,9 @@ export function AdminWorkspace({
   const [attSearch, setAttSearch] = useState("");
   const [walkInMemberId, setWalkInMemberId] = useState("");
   const [addingWalkIn, setAddingWalkIn] = useState(false);
+  const [guestName, setGuestName] = useState("");
+  const [guestAmount, setGuestAmount] = useState("");
+  const [addingGuest, setAddingGuest] = useState(false);
   const [uploadingRowId, setUploadingRowId] = useState<string | null>(null);
   const inlineSlipInputRef = useRef<HTMLInputElement>(null);
   const inlineTargetRowRef = useRef<AttendeeAdminRow | null>(null);
@@ -193,6 +264,92 @@ export function AdminWorkspace({
     }
   }
 
+  async function handleAddGuest(targetSessionId: number, name: string, amountStr: string, fromWrapUp = false) {
+    const trimmed = name.trim();
+    if (!trimmed || !targetSessionId) return;
+    const rawAmt = amountStr.trim();
+    const parsedAmt =
+      rawAmt !== "" && !isNaN(Number(rawAmt)) && Number(rawAmt) > 0
+        ? Number(rawAmt)
+        : null;
+    if (fromWrapUp) setWuAddingPerson(true);
+    else setAddingGuest(true);
+    try {
+      const res = await fetch("/api/admin/attendance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "add_guest",
+          sessionId: targetSessionId,
+          guestName: trimmed,
+          slipAmount: parsedAmt,
+          attended: true,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "เพิ่มแขกพิเศษไม่สำเร็จ");
+      onToast("success", json.message);
+      if (fromWrapUp) {
+        setWuGuestName("");
+        setWuGuestAmount("");
+        const reload = await fetch(`/api/sessions/${targetSessionId}`, { cache: "no-store" });
+        if (reload.ok) {
+          const rj = await reload.json();
+          setWuAttendees(rj.attendees || []);
+        }
+      } else {
+        setGuestName("");
+        setGuestAmount("");
+        await loadSessionAttendance(targetSessionId);
+      }
+      void onRefresh();
+    } catch (err) {
+      onToast("error", err instanceof Error ? err.message : "เกิดข้อผิดพลาด");
+    } finally {
+      if (fromWrapUp) setWuAddingPerson(false);
+      else setAddingGuest(false);
+    }
+  }
+
+  async function handleUpdateRowSlipAmount(
+    row: AttendeeAdminRow,
+    rawVal: string,
+    inWrapUp = false
+  ) {
+    const trimmed = rawVal.trim();
+    const nextAmt =
+      trimmed === ""
+        ? null
+        : !isNaN(Number(trimmed)) && Number(trimmed) >= 0
+        ? Math.round(Number(trimmed) * 100) / 100
+        : undefined;
+    if (nextAmt === undefined) return;
+    if ((row.slipAmount ?? null) === nextAmt) return;
+
+    const updater = (prev: AttendeeAdminRow[]) =>
+      prev.map((a) => (a.id === row.id ? { ...a, slipAmount: nextAmt } : a));
+    if (inWrapUp) setWuAttendees(updater);
+    else setAttendees(updater);
+
+    try {
+      const res = await fetch("/api/admin/attendance", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: row.id, slipAmount: nextAmt }),
+      });
+      if (!res.ok) throw new Error("บันทึกยอดเงินไม่สำเร็จ");
+      onToast(
+        "success",
+        nextAmt === null
+          ? `ล้างยอดเฉพาะของ ${row.nickname} แล้ว`
+          : `บันทึกยอด ฿${nextAmt.toLocaleString()} ให้ ${row.nickname} แล้ว`
+      );
+      void onRefresh();
+    } catch (err) {
+      onToast("error", err instanceof Error ? err.message : "เกิดข้อผิดพลาด");
+    }
+  }
+
   async function handleDeleteAttendee(row: AttendeeAdminRow) {
     if (!confirm(`ยืนยันลบ "${row.name}" ออกจากรอบครั้งที่ ${row.sessionId}?`)) return;
     try {
@@ -230,14 +387,30 @@ export function AdminWorkspace({
       const upJson = await upRes.json();
       if (!upRes.ok || !upJson.url) throw new Error(upJson.error || "อัปโหลดไม่สำเร็จ");
 
+      const patchPayload: Record<string, unknown> = {
+        id: target.id,
+        slipUrl: upJson.url,
+      };
+      if (upJson.slipMeta?.parsed) {
+        if (upJson.slipMeta.amount !== null && upJson.slipMeta.amount > 0) {
+          patchPayload.slipAmount = upJson.slipMeta.amount;
+        }
+        if (upJson.slipMeta.refCode) {
+          patchPayload.slipRef = upJson.slipMeta.refCode;
+        }
+      }
       const patchRes = await fetch("/api/admin/attendance", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: target.id, slipUrl: upJson.url }),
+        body: JSON.stringify(patchPayload),
       });
       if (!patchRes.ok) throw new Error("บันทึกสลิปไม่สำเร็จ");
 
-      onToast("success", `แนบสลิปให้ ${target.nickname} เรียบร้อยแล้ว!`);
+      const detectedMsg =
+        upJson.slipMeta?.parsed && upJson.slipMeta.amount
+          ? ` (อ่านยอดได้ ฿${upJson.slipMeta.amount})`
+          : "";
+      onToast("success", `แนบสลิปให้ ${target.nickname} เรียบร้อยแล้ว!${detectedMsg}`);
       await loadSessionAttendance(selectedSessionId);
       await onRefresh();
     } catch (err) {
@@ -257,6 +430,12 @@ export function AdminWorkspace({
         a.memberId.toLowerCase().includes(q)
     );
   }, [attendees, attSearch]);
+
+  const feePerPersonDefault = data.settings.defaultFeePerPerson || 30;
+  const attComputedSlip = useMemo(
+    () => computeSlipIncomeClient(attendees, feePerPersonDefault),
+    [attendees, feePerPersonDefault]
+  );
 
   const notRegisteredMembers = useMemo(() => {
     const registeredIds = new Set(attendees.map((a) => a.memberId));
@@ -442,12 +621,74 @@ export function AdminWorkspace({
     sendTelegram: true,
   });
   const [wuAttendees, setWuAttendees] = useState<AttendeeAdminRow[]>([]);
+  const [wuExpandAtt, setWuExpandAtt] = useState(false);
+  const [wuWalkInId, setWuWalkInId] = useState("");
+  const [wuGuestName, setWuGuestName] = useState("");
+  const [wuGuestAmount, setWuGuestAmount] = useState("");
+  const [wuAddingPerson, setWuAddingPerson] = useState(false);
   const [wuFinance, setWuFinance] = useState({
     prevBalance: 0,
     liveSlipIncome: 0,
     otherIncomes: [] as Array<{ itemName: string; amount: number }>,
     expenses: [] as Array<{ itemName: string; amount: number }>,
   });
+
+  const wuComputedSlip = useMemo(
+    () => computeSlipIncomeClient(wuAttendees, feePerPersonDefault),
+    [wuAttendees, feePerPersonDefault]
+  );
+
+  const wuNotRegisteredMembers = useMemo(() => {
+    const registeredIds = new Set(wuAttendees.map((a) => a.memberId));
+    return data.members.filter((m) => !registeredIds.has(m.id));
+  }, [data.members, wuAttendees]);
+
+  async function handleWuAddWalkIn() {
+    if (!wuWalkInId || !wrapUpSessionId) return;
+    setWuAddingPerson(true);
+    try {
+      const res = await fetch("/api/admin/attendance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId: wrapUpSessionId,
+          memberId: wuWalkInId,
+          attended: true,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "เพิ่มรายชื่อไม่สำเร็จ");
+      setWuWalkInId("");
+      onToast("success", json.message);
+      const reload = await fetch(`/api/sessions/${wrapUpSessionId}`, { cache: "no-store" });
+      if (reload.ok) {
+        const rj = await reload.json();
+        setWuAttendees(rj.attendees || []);
+      }
+      void onRefresh();
+    } catch (err) {
+      onToast("error", err instanceof Error ? err.message : "เกิดข้อผิดพลาด");
+    } finally {
+      setWuAddingPerson(false);
+    }
+  }
+
+  async function handleWuDeleteAttendee(row: AttendeeAdminRow) {
+    if (!confirm(`ยืนยันลบ "${row.name}" ออกจากรอบครั้งที่ ${wrapUpSessionId}?`)) return;
+    try {
+      const res = await fetch(
+        `/api/admin/attendance?id=${encodeURIComponent(row.id)}`,
+        { method: "DELETE" }
+      );
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "ลบไม่สำเร็จ");
+      setWuAttendees((prev) => prev.filter((x) => x.id !== row.id));
+      onToast("success", json.message);
+      void onRefresh();
+    } catch (err) {
+      onToast("error", err instanceof Error ? err.message : "เกิดข้อผิดพลาด");
+    }
+  }
 
   const openWrapUpForSession = useCallback(
     async (sid: number) => {
@@ -512,8 +753,9 @@ export function AdminWorkspace({
     return 0;
   }, [wuForm.startPage, wuForm.endPage]);
 
+  const wuLiveSlipIncome = wuComputedSlip.total;
   const wuRoundIncome =
-    wuFinance.liveSlipIncome +
+    wuLiveSlipIncome +
     wuFinance.otherIncomes.reduce((acc, i) => acc + (Number(i.amount) || 0), 0);
   const wuRoundExpense = wuFinance.expenses.reduce(
     (acc, e) => acc + (Number(e.amount) || 0),
@@ -1085,40 +1327,48 @@ export function AdminWorkspace({
             </div>
 
             {/* Stats Strip */}
-            <div className="mb-3 grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-slate-50 p-2.5 dark:bg-neutral-800/70">
+            <div className="mb-3 grid grid-cols-4 gap-2 text-center">
+              <div className="rounded-xl bg-slate-50 p-2 dark:bg-neutral-800/70">
                 <p className="text-[10px] font-semibold text-slate-500">ลงชื่อ</p>
-                <p className="text-lg font-semibold text-slate-800 dark:text-white">
+                <p className="text-base font-semibold text-slate-800 dark:text-white">
                   {attendees.length}
                 </p>
               </div>
-              <div className="rounded-xl bg-amber-50 p-2.5 dark:bg-amber-950/30">
+              <div className="rounded-xl bg-amber-50 p-2 dark:bg-amber-950/30">
                 <p className="text-[10px] font-semibold text-amber-700 dark:text-amber-400">
-                  แนบสลิปแล้ว
+                  สลิป
                 </p>
-                <p className="text-lg font-semibold text-amber-700 dark:text-amber-400">
+                <p className="text-base font-semibold text-amber-700 dark:text-amber-400">
                   {attendees.filter((a) => a.slipUrl).length}
                 </p>
               </div>
-              <div className="rounded-xl bg-emerald-50 p-2.5 dark:bg-emerald-950/30">
+              <div className="rounded-xl bg-emerald-50 p-2 dark:bg-emerald-950/30">
                 <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
-                  เช็คมาจริง
+                  มาจริง
                 </p>
-                <p className="text-lg font-semibold text-emerald-700 dark:text-emerald-400">
+                <p className="text-base font-semibold text-emerald-700 dark:text-emerald-400">
                   {attendees.filter((a) => a.attended).length}
+                </p>
+              </div>
+              <div className="rounded-xl bg-sky-50 p-2 dark:bg-sky-950/30">
+                <p className="text-[10px] font-semibold text-sky-700 dark:text-sky-400">
+                  ยอดโอน
+                </p>
+                <p className="text-base font-semibold text-sky-700 dark:text-sky-400">
+                  ฿{attComputedSlip.total.toLocaleString()}
                 </p>
               </div>
             </div>
 
             {/* Quick Walk-in Add + Check All */}
-            <div className="mb-3 flex flex-col gap-2 sm:flex-row">
+            <div className="mb-2 flex flex-col gap-2 sm:flex-row">
               <div className="flex flex-1 gap-1.5">
                 <select
                   value={walkInMemberId}
                   onChange={(e) => setWalkInMemberId(e.target.value)}
                   className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-emerald-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-white"
                 >
-                  <option value="">+ เพิ่มคนมาหน้างาน (Walk-in)...</option>
+                  <option value="">+ เพิ่มสมาชิกมาหน้างาน (Walk-in)...</option>
                   {notRegisteredMembers.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.nickname || m.name} ({m.name}) [{m.id}]
@@ -1149,6 +1399,47 @@ export function AdminWorkspace({
               </button>
             </div>
 
+            {/* Quick Guest / Non-Member Add (ไม่เพิ่มลงทะเบียนสมาชิก) */}
+            <div className="mb-3 flex flex-wrap gap-1.5 rounded-xl border border-dashed border-amber-300 bg-amber-50/40 p-2 dark:border-amber-800/70 dark:bg-amber-950/20">
+              <input
+                type="text"
+                value={guestName}
+                onChange={(e) => setGuestName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && guestName.trim()) {
+                    e.preventDefault();
+                    void handleAddGuest(selectedSessionId, guestName, guestAmount, false);
+                  }
+                }}
+                placeholder="+ เพิ่มคนนอก / แขกพิเศษ (ไม่ลงทะเบียนสมาชิก)..."
+                className="min-w-[160px] flex-1 rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-amber-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+              />
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                value={guestAmount}
+                onChange={(e) => setGuestAmount(e.target.value)}
+                placeholder="฿ ยอด (ถ้ามี)"
+                className="w-24 rounded-lg border border-amber-200 bg-white px-2 py-1.5 text-right text-xs outline-none focus:border-amber-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+              />
+              <button
+                type="button"
+                disabled={!guestName.trim() || addingGuest}
+                onClick={() =>
+                  void handleAddGuest(selectedSessionId, guestName, guestAmount, false)
+                }
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-medium text-emerald-950 hover:bg-amber-600 disabled:opacity-50"
+              >
+                {addingGuest ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <UserPlus className="h-3.5 w-3.5" />
+                )}
+                เพิ่มแขก
+              </button>
+            </div>
+
             {/* Search */}
             <div className="relative mb-3">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
@@ -1171,11 +1462,17 @@ export function AdminWorkspace({
                 ไม่มีรายชื่อผู้ลงทะเบียนในรอบนี้
               </p>
             ) : (
-              <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
-                {filteredAttendees.map((row) => (
+              <div className="max-h-[480px] space-y-2 overflow-y-auto pr-1">
+                {filteredAttendees.map((row) => {
+                  const gKey = getClientSlipGroupKey(row);
+                  const isShared = attComputedSlip.sharedKeys.has(gKey);
+                  const sharedPeerNames = (attComputedSlip.sharedNames.get(gKey) || []).filter(
+                    (n) => n !== (row.nickname || row.name || row.id)
+                  );
+                  return (
                   <div
                     key={row.id}
-                    className={`flex items-center gap-2.5 rounded-xl border p-2.5 transition ${
+                    className={`flex flex-wrap items-center gap-2 rounded-xl border p-2.5 transition ${
                       row.attended
                         ? "border-emerald-200 bg-emerald-50/50 dark:border-emerald-900/60 dark:bg-emerald-950/20"
                         : "border-slate-200 bg-slate-50/60 dark:border-neutral-800 dark:bg-neutral-800/40"
@@ -1188,18 +1485,60 @@ export function AdminWorkspace({
                       className="h-5 w-5 shrink-0 cursor-pointer rounded accent-emerald-700"
                     />
                     <div
-                      className="min-w-0 flex-1 cursor-pointer"
+                      className="min-w-[120px] flex-1 cursor-pointer"
                       onClick={() => void toggleAttendance(row)}
                     >
-                      <p className="truncate text-xs font-medium text-slate-800 dark:text-neutral-100">
-                        {row.name}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="truncate text-xs font-medium text-slate-800 dark:text-neutral-100">
+                          {row.name}
+                        </p>
+                        {row.isGuest && (
+                          <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+                            แขก
+                          </span>
+                        )}
+                        {isShared && (
+                          <span
+                            title={
+                              sharedPeerNames.length
+                                ? `ใช้สลิปร่วมกับ: ${sharedPeerNames.join(", ")}`
+                                : "ใช้สลิปร่วมกัน"
+                            }
+                            className="rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-800 dark:bg-sky-900/50 dark:text-sky-300"
+                          >
+                            สลิปร่วม
+                          </span>
+                        )}
+                      </div>
                       <p className="truncate text-[10px] text-slate-500 dark:text-neutral-400">
                         {row.memberId} • {row.facebook} • {row.timestamp}
                       </p>
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1.5">
+                      <input
+                        key={`${row.id}-${row.slipAmount ?? "none"}`}
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        defaultValue={
+                          row.slipAmount !== null && row.slipAmount !== undefined
+                            ? String(row.slipAmount)
+                            : ""
+                        }
+                        onBlur={(e) =>
+                          void handleUpdateRowSlipAmount(row, e.target.value, false)
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.currentTarget.blur();
+                          }
+                        }}
+                        placeholder={`฿${row.slipUrl ? feePerPersonDefault : "-"}`}
+                        title="ยอดโอนจริงในสลิป (ปล่อยว่าง=คิดตามค่าธรรมเนียมปกติ)"
+                        className="w-16 rounded-lg border border-slate-200 bg-white px-1.5 py-1 text-right text-[11px] font-medium text-slate-700 outline-none focus:border-emerald-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+                      />
+
                       {row.slipUrl ? (
                         <button
                           type="button"
@@ -1239,7 +1578,8 @@ export function AdminWorkspace({
                       </button>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -2089,7 +2429,9 @@ export function AdminWorkspace({
           onClick={() => setWrapUpOpen(false)}
         >
           <div
-            className="flex max-h-[94vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-neutral-800 dark:bg-neutral-900"
+            className={`flex max-h-[94vh] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl transition-all dark:border-neutral-800 dark:bg-neutral-900 ${
+              wuExpandAtt ? "max-w-2xl" : "max-w-lg"
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-neutral-800">
@@ -2223,22 +2565,134 @@ export function AdminWorkspace({
 
                   {/* 3. Attendance Check */}
                   <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-neutral-800 dark:bg-neutral-800/50">
-                    <div className="mb-2 flex items-center justify-between">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                       <p className="text-xs font-medium text-emerald-800 dark:text-emerald-400">
                         3. ยืนยันรายชื่อคนมาจริง
                       </p>
-                      <span className="text-xs font-medium text-amber-600">
-                        {wuAttendees.filter((a) => a.attended).length} /{" "}
-                        {wuAttendees.length} คน
-                      </span>
-                    </div>
-                    <div className="max-h-40 space-y-1.5 overflow-y-auto">
-                      {wuAttendees.map((a) => (
-                        <label
-                          key={a.id}
-                          className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold dark:border-neutral-700 dark:bg-neutral-900"
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-medium text-amber-600">
+                          {wuAttendees.filter((a) => a.attended).length} /{" "}
+                          {wuAttendees.length} คน
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setWuExpandAtt((v) => !v)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2 py-1 text-[11px] font-medium text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-neutral-900 dark:text-emerald-300"
                         >
-                          <span className="flex items-center gap-2">
+                          {wuExpandAtt ? (
+                            <>
+                              <Minimize2 className="h-3 w-3" />
+                              ย่อกลับ
+                            </>
+                          ) : (
+                            <>
+                              <Maximize2 className="h-3 w-3" />
+                              ขยายเต็มๆ
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Inline Walk-in existing member picker */}
+                    <div className="mb-2 flex gap-1.5">
+                      <select
+                        value={wuWalkInId}
+                        onChange={(e) => setWuWalkInId(e.target.value)}
+                        className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-emerald-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                      >
+                        <option value="">+ เพิ่มสมาชิกที่ไม่ได้ลงชื่อ...</option>
+                        {wuNotRegisteredMembers.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.nickname || m.name} ({m.name}) [{m.id}]
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={!wuWalkInId || wuAddingPerson}
+                        onClick={() => void handleWuAddWalkIn()}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-800 disabled:opacity-50"
+                      >
+                        {wuAddingPerson ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Plus className="h-3.5 w-3.5" />
+                        )}
+                        เพิ่ม
+                      </button>
+                    </div>
+
+                    {/* Inline Guest / Non-member adder */}
+                    <div className="mb-2.5 flex flex-wrap gap-1.5 rounded-lg border border-dashed border-amber-300 bg-amber-50/50 p-2 dark:border-amber-800/70 dark:bg-amber-950/20">
+                      <input
+                        type="text"
+                        value={wuGuestName}
+                        onChange={(e) => setWuGuestName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && wuGuestName.trim()) {
+                            e.preventDefault();
+                            void handleAddGuest(
+                              wrapUpSessionId,
+                              wuGuestName,
+                              wuGuestAmount,
+                              true
+                            );
+                          }
+                        }}
+                        placeholder="+ คนนอก / แขกพิเศษ (ไม่เพิ่มในสมาชิก)"
+                        className="min-w-[140px] flex-1 rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-amber-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                      />
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={wuGuestAmount}
+                        onChange={(e) => setWuGuestAmount(e.target.value)}
+                        placeholder="฿ ยอด"
+                        className="w-20 rounded-lg border border-amber-200 bg-white px-2 py-1.5 text-right text-xs outline-none focus:border-amber-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                      />
+                      <button
+                        type="button"
+                        disabled={!wuGuestName.trim() || wuAddingPerson}
+                        onClick={() =>
+                          void handleAddGuest(
+                            wrapUpSessionId,
+                            wuGuestName,
+                            wuGuestAmount,
+                            true
+                          )
+                        }
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1.5 text-xs font-medium text-emerald-950 hover:bg-amber-600 disabled:opacity-50"
+                      >
+                        <UserPlus className="h-3.5 w-3.5" />
+                        เพิ่มแขก
+                      </button>
+                    </div>
+
+                    <div
+                      className={`space-y-1.5 ${
+                        wuExpandAtt ? "" : "max-h-56 overflow-y-auto pr-0.5"
+                      }`}
+                    >
+                      {wuAttendees.map((a) => {
+                        const gKey = getClientSlipGroupKey(a);
+                        const isShared = wuComputedSlip.sharedKeys.has(gKey);
+                        const peerNames = (wuComputedSlip.sharedNames.get(gKey) || []).filter(
+                          (n) => n !== (a.nickname || a.name || a.id)
+                        );
+                        return (
+                        <div
+                          key={a.id}
+                          className={`flex items-center justify-between gap-2 rounded-lg border bg-white px-3 transition dark:bg-neutral-900 ${
+                            wuExpandAtt ? "py-2.5" : "py-2"
+                          } ${
+                            a.attended
+                              ? "border-emerald-300 dark:border-emerald-800"
+                              : "border-slate-200 dark:border-neutral-700"
+                          }`}
+                        >
+                          <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
                             <input
                               type="checkbox"
                               checked={a.attended}
@@ -2251,15 +2705,78 @@ export function AdminWorkspace({
                                   )
                                 )
                               }
-                              className="h-4 w-4 accent-emerald-700"
+                              className="h-5 w-5 shrink-0 accent-emerald-700"
                             />
-                            {a.name}
-                          </span>
-                          {a.slipUrl && (
-                            <Receipt className="h-3.5 w-3.5 text-emerald-600" />
-                          )}
-                        </label>
-                      ))}
+                            <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-medium text-slate-800 dark:text-neutral-100">
+                              <span className="truncate">{a.name}</span>
+                              {a.isGuest && (
+                                <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
+                                  แขก
+                                </span>
+                              )}
+                              {isShared && (
+                                <span
+                                  title={
+                                    peerNames.length
+                                      ? `ใช้สลิปร่วมกับ: ${peerNames.join(", ")}`
+                                      : "ใช้สลิปร่วมกัน"
+                                  }
+                                  className="rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-800 dark:bg-sky-900/50 dark:text-sky-300"
+                                >
+                                  สลิปร่วม
+                                </span>
+                              )}
+                            </span>
+                          </label>
+
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <input
+                              key={`wu-${a.id}-${a.slipAmount ?? "none"}`}
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              defaultValue={
+                                a.slipAmount !== null && a.slipAmount !== undefined
+                                  ? String(a.slipAmount)
+                                  : ""
+                              }
+                              onBlur={(e) =>
+                                void handleUpdateRowSlipAmount(a, e.target.value, true)
+                              }
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  e.currentTarget.blur();
+                                }
+                              }}
+                              placeholder={`฿${a.slipUrl ? feePerPersonDefault : "-"}`}
+                              title="ยอดโอนจริงในสลิป (ปล่อยว่าง=คิดตามค่าธรรมเนียมปกติ)"
+                              className="w-16 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-1 text-right text-[11px] font-medium text-slate-700 outline-none focus:border-emerald-500 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
+                            />
+                            {a.slipUrl && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onPreviewImage(a.slipUrl, `สลิปของ ${a.name}`)
+                                }
+                                className="rounded p-1 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                                title="ดูสลิป"
+                              >
+                                <Receipt className="h-4 w-4" />
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => void handleWuDeleteAttendee(a)}
+                              className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
+                              title="ลบออกจากรอบนี้"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                        );
+                      })}
                     </div>
                   </div>
 
@@ -2294,7 +2811,12 @@ export function AdminWorkspace({
                     <ul className="mt-2 space-y-0.5 text-[11px] text-slate-600 dark:text-neutral-400">
                       <li>
                         • ยอดยกมา: ฿{wuFinance.prevBalance.toLocaleString()} |
-                        โอนจากสลิป: ฿{wuFinance.liveSlipIncome.toLocaleString()}
+                        โอนจากสลิป: ฿{wuLiveSlipIncome.toLocaleString()}
+                        {wuComputedSlip.sharedKeys.size > 0 && (
+                          <span className="ml-1 text-sky-700 dark:text-sky-400">
+                            (รวมสลิปร่วม {wuComputedSlip.sharedKeys.size} กลุ่มไม่นับซ้ำ)
+                          </span>
+                        )}
                       </li>
                       {wuFinance.otherIncomes.map((i, idx) => (
                         <li key={idx}>

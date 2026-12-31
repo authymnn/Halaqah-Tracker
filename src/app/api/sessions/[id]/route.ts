@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
 import {
+  computeSessionSlipIncome,
   formatYYYYMMDDToDisplay,
   getDayNameTH,
+  getSlipGroupKey,
   readState,
   toPreviewImageUrl,
 } from "@/lib/store";
@@ -31,25 +33,40 @@ export async function GET(
 
     const memberMap = new Map(state.members.map((m) => [m.id, m]));
     const isAdmin = Boolean(adminSession);
-    const attendees = state.attendance
-      .filter((a) => a.sessionId === sessionId)
-      .map((a) => {
-        const mem = memberMap.get(a.memberId);
-        return {
-          id: a.id,
-          sessionId: a.sessionId,
-          memberId: a.memberId,
-          name: mem ? `${mem.name} (${mem.nickname})` : a.nickname || a.memberId,
-          realName: mem?.name || "-",
-          nickname: a.nickname || mem?.nickname || "-",
-          facebook: isAdmin ? mem?.facebook || "-" : "-",
-          attended: a.attended,
-          timestamp: a.timestamp,
-          hasSlip: Boolean(a.slipUrl),
-          slipUrl: isAdmin ? a.slipUrl || "" : "",
-          slipPreviewUrl: isAdmin ? toPreviewImageUrl(a.slipUrl || "") : "",
-        };
-      });
+    const fee = Number(state.settings.defaultFeePerPerson) || 30;
+    const rawAttendees = state.attendance.filter((a) => a.sessionId === sessionId);
+    const slipCalc = computeSessionSlipIncome(rawAttendees, fee);
+
+    const attendees = rawAttendees.map((a) => {
+      const mem = memberMap.get(a.memberId);
+      const key = getSlipGroupKey(a);
+      const sharedNames = (slipCalc.sharedMap.get(key) || []).filter(
+        (n) => n !== (a.nickname || a.id)
+      );
+      return {
+        id: a.id,
+        sessionId: a.sessionId,
+        memberId: a.memberId,
+        name: a.isGuest
+          ? `${a.nickname} (แขก)`
+          : mem
+          ? `${mem.name} (${mem.nickname})`
+          : a.nickname || a.memberId,
+        realName: a.isGuest ? a.nickname : mem?.name || "-",
+        nickname: a.nickname || mem?.nickname || "-",
+        facebook: isAdmin ? (a.isGuest ? "แขกพิเศษ" : mem?.facebook || "-") : "-",
+        attended: a.attended,
+        timestamp: a.timestamp,
+        isGuest: Boolean(a.isGuest),
+        hasSlip: Boolean(a.slipUrl),
+        slipUrl: isAdmin ? a.slipUrl || "" : "",
+        slipPreviewUrl: isAdmin ? toPreviewImageUrl(a.slipUrl || "") : "",
+        slipAmount: isAdmin ? a.slipAmount ?? null : undefined,
+        slipRef: isAdmin ? a.slipRef || "" : "",
+        isSharedSlip: slipCalc.sharedKeys.has(key),
+        sharedWith: isAdmin ? sharedNames : [],
+      };
+    });
 
     const financeItems = state.finance
       .filter((f) => f.sessionId === sessionId)
@@ -78,6 +95,8 @@ export async function GET(
         incomes,
         expenses,
         prevBalance,
+        computedSlipIncome: slipCalc.total,
+        defaultFeePerPerson: fee,
         isAdmin: Boolean(adminSession),
       },
       { headers: { "Cache-Control": "no-store" } }

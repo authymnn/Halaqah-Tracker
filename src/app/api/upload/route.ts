@@ -4,6 +4,7 @@ import path from "path";
 import { put as blobPut } from "@vercel/blob";
 import { getAdminSession } from "@/lib/auth";
 import { hasBlobToken } from "@/lib/store";
+import { readSlipWithGemini } from "@/lib/gemini-slip";
 
 const MAX_SIZE_BYTES = 8 * 1024 * 1024; // 8MB raw max (client also compresses)
 const ALLOWED_TYPES = new Set([
@@ -72,28 +73,42 @@ export async function POST(req: Request) {
     const pathname = `uploads/${folder}/${safeName}`;
     const buf = Buffer.from(await file.arrayBuffer());
 
+    // Optional Gemini Vision slip amount/ref extraction (non-blocking fallback)
+    const slipMetaPromise =
+      folder === "slips" && mime.startsWith("image/")
+        ? readSlipWithGemini(buf, mime)
+        : Promise.resolve(null);
+
     if (hasBlobToken()) {
-      const blob = await blobPut(pathname, buf, {
-        access: "private",
-        contentType: mime,
-        addRandomSuffix: false,
-      });
+      const [blob, slipMeta] = await Promise.all([
+        blobPut(pathname, buf, {
+          access: "private",
+          contentType: mime,
+          addRandomSuffix: false,
+        }),
+        slipMetaPromise,
+      ]);
       return NextResponse.json({
         success: true,
         pathname: blob.pathname,
         url: `/api/files?path=${encodeURIComponent(blob.pathname)}`,
         storage: "vercel-blob",
+        slipMeta,
       });
     }
 
     const localDir = path.join(process.cwd(), "data", "uploads", folder);
     await fs.mkdir(localDir, { recursive: true });
-    await fs.writeFile(path.join(localDir, safeName), buf);
+    const [, slipMeta] = await Promise.all([
+      fs.writeFile(path.join(localDir, safeName), buf),
+      slipMetaPromise,
+    ]);
     return NextResponse.json({
       success: true,
       pathname,
       url: `/api/files?path=${encodeURIComponent(pathname)}`,
       storage: "local-file",
+      slipMeta,
     });
   } catch (err) {
     console.error("[api/upload]", err);

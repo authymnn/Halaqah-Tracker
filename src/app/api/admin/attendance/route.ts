@@ -40,6 +40,59 @@ export async function POST(req: Request) {
       });
     }
 
+    if (action === "add_guest") {
+      const sessionId = Number(body.sessionId);
+      const guestName = String(body.guestName || "").trim();
+      const attended = body.attended !== false;
+      const slipUrl = String(body.slipUrl || "").trim();
+      const rawAmount = body.slipAmount;
+      const parsedAmount =
+        rawAmount !== undefined && rawAmount !== null && rawAmount !== ""
+          ? Number(rawAmount)
+          : null;
+      const validAmount =
+        parsedAmount !== null && !isNaN(parsedAmount) && parsedAmount > 0
+          ? Math.round(parsedAmount * 100) / 100
+          : null;
+
+      if (!sessionId || !guestName) {
+        return NextResponse.json(
+          { error: "กรุณาระบุชื่อคนนอก/แขกพิเศษ" },
+          { status: 400 }
+        );
+      }
+
+      const res = await mutateState((state) => {
+        const guestId = `GUEST-${Date.now().toString(36).toUpperCase().slice(-4)}${Math.random()
+          .toString(36)
+          .slice(2, 4)
+          .toUpperCase()}`;
+        const record = {
+          id: `ATT-${sessionId}-${guestId}`,
+          sessionId,
+          timestamp: getBangkokTimestamp(),
+          memberId: guestId,
+          nickname: guestName,
+          attended,
+          slipUrl,
+          isGuest: true,
+          ...(validAmount !== null ? { slipAmount: validAmount } : {}),
+        };
+        state.attendance.unshift(record);
+        return { record, stateSnapshot: state };
+      });
+
+      await mirrorToGoogleSheet(res.stateSnapshot, "registration", {
+        record: res.record,
+      });
+
+      return NextResponse.json({
+        success: true,
+        record: res.record,
+        message: `เพิ่ม "${guestName}" (แขกพิเศษ) เรียบร้อยแล้ว`,
+      });
+    }
+
     // Add walk-in member to session
     const sessionId = Number(body.sessionId);
     const memberId = String(body.memberId || "").trim();
@@ -115,6 +168,20 @@ export async function PATCH(req: Request) {
       }
       if (typeof body.slipUrl === "string") {
         record.slipUrl = body.slipUrl.trim();
+      }
+      if (typeof body.nickname === "string" && body.nickname.trim()) {
+        record.nickname = body.nickname.trim();
+      }
+      if (body.slipAmount !== undefined) {
+        if (body.slipAmount === "" || body.slipAmount === null) {
+          record.slipAmount = null;
+        } else {
+          const n = Number(body.slipAmount);
+          if (!isNaN(n) && n >= 0) record.slipAmount = Math.round(n * 100) / 100;
+        }
+      }
+      if (typeof body.slipRef === "string") {
+        record.slipRef = body.slipRef.trim();
       }
       return { record: { ...record }, stateSnapshot: state };
     });

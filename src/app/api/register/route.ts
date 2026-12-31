@@ -42,6 +42,18 @@ export async function POST(req: Request) {
     const memberId = String(body.memberId || "").trim();
     const slipUrl = String(body.slipUrl || "").trim();
     const mode = String(body.mode || "register"); // "register" | "late_slip"
+    const slipRef = String(body.slipRef || "").trim();
+    const slipSender = String(body.slipSender || "").trim();
+    const slipTransferTime = String(body.slipTransferTime || "").trim();
+    const rawSlipAmount = body.slipAmount;
+    const slipAmount =
+      rawSlipAmount !== undefined && rawSlipAmount !== null && rawSlipAmount !== ""
+        ? Number(rawSlipAmount)
+        : null;
+    const validSlipAmount =
+      slipAmount !== null && !isNaN(slipAmount) && slipAmount > 0
+        ? Math.round(slipAmount * 100) / 100
+        : null;
 
     if (!sessionId || isNaN(sessionId) || !memberId) {
       return NextResponse.json(
@@ -72,12 +84,28 @@ export async function POST(req: Request) {
         (a) => a.sessionId === sessionId && a.memberId === memberId
       );
 
+      // Detect if another attendee in this session already attached the same slip (allowed — group transfer!)
+      const sharedWith = state.attendance
+        .filter(
+          (a) =>
+            a.sessionId === sessionId &&
+            a.memberId !== memberId &&
+            ((slipRef && a.slipRef && a.slipRef.toLowerCase() === slipRef.toLowerCase()) ||
+              (slipUrl && a.slipUrl && a.slipUrl === slipUrl))
+        )
+        .map((a) => a.nickname || a.memberId);
+
       if (existing) {
         existing.timestamp = timestamp;
         if (slipUrl) existing.slipUrl = slipUrl;
+        if (validSlipAmount !== null) existing.slipAmount = validSlipAmount;
+        if (slipRef) existing.slipRef = slipRef;
+        if (slipSender) existing.slipSender = slipSender;
+        if (slipTransferTime) existing.slipTransferTime = slipTransferTime;
         existing.nickname = member.nickname || member.name;
         return {
           updated: true,
+          sharedWith,
           record: { ...existing },
           stateSnapshot: state,
         };
@@ -91,10 +119,15 @@ export async function POST(req: Request) {
         nickname: member.nickname || member.name,
         attended: false,
         slipUrl,
+        ...(validSlipAmount !== null ? { slipAmount: validSlipAmount } : {}),
+        ...(slipRef ? { slipRef } : {}),
+        ...(slipSender ? { slipSender } : {}),
+        ...(slipTransferTime ? { slipTransferTime } : {}),
       };
       state.attendance.unshift(newRecord);
       return {
         updated: false,
+        sharedWith,
         record: { ...newRecord },
         stateSnapshot: state,
       };
@@ -108,16 +141,21 @@ export async function POST(req: Request) {
       }),
     ]);
 
+    const sharedNote =
+      result.sharedWith.length > 0
+        ? ` (ใช้สลิปร่วมกับ ${result.sharedWith.join(", ")} — ระบบไม่นับยอดซ้ำให้)`
+        : "";
     const message =
-      mode === "late_slip"
+      (mode === "late_slip"
         ? "อัปโหลดและยืนยันสลิปเรียบร้อยแล้ว!"
         : result.updated
         ? "อัปเดตข้อมูลการลงชื่อสำเร็จ!"
-        : "ลงชื่อเข้าร่วมสำเร็จ!";
+        : "ลงชื่อเข้าร่วมสำเร็จ!") + sharedNote;
 
     return NextResponse.json({
       success: true,
       message,
+      sharedWith: result.sharedWith,
       record: result.record,
     });
   } catch (err) {

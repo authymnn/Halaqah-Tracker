@@ -28,6 +28,15 @@ export interface Member {
 
 export type PublicMember = Omit<Member, "passwordHash">;
 
+export interface SlipMeta {
+  parsed: boolean;
+  amount: number | null;
+  refCode: string;
+  senderName: string;
+  transferTime: string;
+  reason?: string;
+}
+
 export interface AttendanceRecord {
   id: string; // ATT-{sessionId}-{memberId}
   sessionId: number;
@@ -36,6 +45,11 @@ export interface AttendanceRecord {
   nickname: string;
   attended: boolean;
   slipUrl: string;
+  isGuest?: boolean;
+  slipAmount?: number | null;
+  slipRef?: string;
+  slipSender?: string;
+  slipTransferTime?: string;
 }
 
 export interface FinanceRecord {
@@ -91,6 +105,9 @@ export interface UpcomingAttendeeSummary {
   slipUrl: string;
   attended: boolean;
   timestamp: string;
+  isGuest?: boolean;
+  slipAmount?: number | null;
+  isSharedSlip?: boolean;
 }
 
 export interface UpcomingSessionView extends ComputedSession {

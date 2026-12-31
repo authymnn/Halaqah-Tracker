@@ -10,6 +10,7 @@ import {
   MapPin,
   Receipt,
   Search,
+  Sparkles,
   UserPlus,
   Users,
   X,
@@ -17,6 +18,7 @@ import {
 import type {
   PublicDashboardResponse,
   PublicMember,
+  SlipMeta,
 } from "@/types/halaqah";
 import { BankCard } from "./BankCard";
 import { InstantSlipUploader } from "./InstantSlipUploader";
@@ -48,6 +50,8 @@ export function RegistrationModal({
   const [showDropdown, setShowDropdown] = useState(false);
   const [existingSlip, setExistingSlip] = useState("");
   const [slipUrl, setSlipUrl] = useState("");
+  const [slipMeta, setSlipMeta] = useState<SlipMeta | null>(null);
+  const [slipAmount, setSlipAmount] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   // Inline first-time member registration
@@ -68,6 +72,8 @@ export function RegistrationModal({
       setSelectedMember(null);
       setExistingSlip("");
       setSlipUrl("");
+      setSlipMeta(null);
+      setSlipAmount("");
       setShowDropdown(false);
       setCreatingMember(false);
       setNmName("");
@@ -150,6 +156,10 @@ export function RegistrationModal({
     }
     setSubmitting(true);
     try {
+      const parsedSlipAmt =
+        slipAmount.trim() !== "" && !isNaN(Number(slipAmount)) && Number(slipAmount) >= 0
+          ? Number(slipAmount)
+          : undefined;
       const res = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -157,6 +167,10 @@ export function RegistrationModal({
           sessionId,
           memberId: selectedMember.id,
           slipUrl,
+          slipAmount: slipUrl ? parsedSlipAmt : undefined,
+          slipRef: slipUrl ? slipMeta?.refCode || "" : "",
+          slipSender: slipUrl ? slipMeta?.senderName || "" : "",
+          slipTransferTime: slipUrl ? slipMeta?.transferTime || "" : "",
           mode: "register",
         }),
       });
@@ -401,10 +415,57 @@ export function RegistrationModal({
           <InstantSlipUploader
             folder="slips"
             value={slipUrl}
-            onChange={setSlipUrl}
+            onChange={(url) => {
+              setSlipUrl(url);
+              if (!url) {
+                setSlipMeta(null);
+                setSlipAmount("");
+              }
+            }}
+            onSlipMeta={(meta) => {
+              setSlipMeta(meta);
+              if (meta.parsed && meta.amount !== null && meta.amount > 0) {
+                setSlipAmount(String(meta.amount));
+              }
+            }}
             onPreview={(u) => onPreviewImage(u, "ตัวอย่างสลิป")}
             label="สลิปโอนเงิน (ไม่บังคับ — แนบแล้วอัปโหลดทันที)"
           />
+
+          {slipUrl && (
+            <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/25">
+              {slipMeta?.parsed && slipMeta.amount !== null && slipMeta.amount > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-emerald-800 dark:text-emerald-300">
+                  <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                  <span>
+                    อ่านยอดสลิปได้: <b>฿{slipMeta.amount.toLocaleString()}</b>
+                  </span>
+                  {slipMeta.refCode && (
+                    <span className="rounded bg-white/80 px-1.5 py-0.5 font-mono text-[10px] text-slate-600 dark:bg-neutral-900 dark:text-neutral-300">
+                      Ref: {slipMeta.refCode.slice(-8)}
+                    </span>
+                  )}
+                </div>
+              )}
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-medium text-slate-700 dark:text-neutral-300">
+                  ยอดโอนจริงในสลิป (บาท)
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={slipAmount}
+                  onChange={(e) => setSlipAmount(e.target.value)}
+                  placeholder={String(data.settings.defaultFeePerPerson || 30)}
+                  className="w-28 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-right text-sm font-medium outline-none focus:border-emerald-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                />
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                * หากโอนรวมกับเพื่อน/มาด้วยกัน สามารถใช้สลิปเดียวกันได้ ระบบจะรวมกลุ่มและไม่นับยอดซ้ำให้อัตโนมัติ
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Footer Submit */}
@@ -480,7 +541,7 @@ export function QuickSlipModal({
     (a) => a.memberId === selectedMemberId
   );
 
-  async function handleInstantConfirm(url: string) {
+  async function handleInstantConfirm(url: string, meta?: SlipMeta | null) {
     if (!selectedAttendee || !up) return;
     setSaving(true);
     try {
@@ -491,6 +552,13 @@ export function QuickSlipModal({
           sessionId: up.id,
           memberId: selectedAttendee.memberId,
           slipUrl: url,
+          slipAmount:
+            meta?.parsed && meta.amount !== null && meta.amount > 0
+              ? meta.amount
+              : undefined,
+          slipRef: meta?.refCode || "",
+          slipSender: meta?.senderName || "",
+          slipTransferTime: meta?.transferTime || "",
           mode: "late_slip",
         }),
       });
@@ -498,7 +566,10 @@ export function QuickSlipModal({
       if (!res.ok || !json.success) {
         throw new Error(json.message || "ไม่สามารถบันทึกสลิปได้");
       }
-      onSuccess(`ส่งสลิปของ "${selectedAttendee.name}" ยืนยันเรียบร้อยแล้ว!`);
+      onSuccess(
+        json.message ||
+          `ส่งสลิปของ "${selectedAttendee.name}" ยืนยันเรียบร้อยแล้ว!`
+      );
       onClose();
     } catch (err) {
       onError(err instanceof Error ? err.message : "เกิดข้อผิดพลาด");

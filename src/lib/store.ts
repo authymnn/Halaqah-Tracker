@@ -205,6 +205,78 @@ export function roundMoney(n: number): number {
   return Math.round((Number(n) || 0) * 100) / 100;
 }
 
+export function getSlipGroupKey(a: {
+  id: string;
+  slipRef?: string;
+  slipUrl?: string;
+}): string {
+  const ref = String(a.slipRef || "").trim().toLowerCase();
+  if (ref) return `ref:${ref}`;
+  const url = String(a.slipUrl || "").trim();
+  if (url) return `url:${url}`;
+  return `att:${a.id}`;
+}
+
+/**
+ * Computes slip income for a session with shared/duplicate slip deduplication.
+ * - Multiple attendees sharing the same `slipRef` or `slipUrl` are grouped together.
+ * - If any member in the group has `slipAmount > 0`, that actual amount is counted ONCE.
+ * - Otherwise, legacy/unread slips fall back to `group.length * defaultFee`.
+ */
+export function computeSessionSlipIncome(
+  rows: Array<{
+    id: string;
+    slipUrl?: string;
+    slipRef?: string;
+    slipAmount?: number | null;
+    nickname?: string;
+  }>,
+  defaultFee: number
+): {
+  total: number;
+  sharedKeys: Set<string>;
+  sharedMap: Map<string, string[]>;
+} {
+  const groups = new Map<string, typeof rows>();
+  for (const r of rows) {
+    const hasSlipOrAmount =
+      Boolean(r.slipUrl) || (r.slipAmount !== null && r.slipAmount !== undefined && Number(r.slipAmount) > 0);
+    if (!hasSlipOrAmount) continue;
+    const key = getSlipGroupKey(r);
+    const list = groups.get(key) || [];
+    list.push(r);
+    groups.set(key, list);
+  }
+
+  let total = 0;
+  const sharedKeys = new Set<string>();
+  const sharedMap = new Map<string, string[]>();
+
+  for (const [key, list] of groups.entries()) {
+    if (list.length > 1) {
+      sharedKeys.add(key);
+      sharedMap.set(
+        key,
+        list.map((x) => x.nickname || x.id)
+      );
+    }
+    const explicitAmounts = list
+      .map((x) => (x.slipAmount !== null && x.slipAmount !== undefined ? Number(x.slipAmount) : NaN))
+      .filter((n) => !isNaN(n) && n > 0);
+    if (explicitAmounts.length > 0) {
+      total += Math.max(...explicitAmounts);
+    } else {
+      total += list.length * defaultFee;
+    }
+  }
+
+  return {
+    total: roundMoney(total),
+    sharedKeys,
+    sharedMap,
+  };
+}
+
 /**
  * Recalculates cascading running balances from a given sessionId upward
  * using each session's previous wrapped-up balance + income - expense.
@@ -268,26 +340,36 @@ export function buildPublicDashboard(
 
   if (upcomingBase) {
     const rows = attBySession.get(upcomingBase.id) || [];
+    const fee = Number(state.settings.defaultFeePerPerson) || 30;
+    const slipCalc = computeSessionSlipIncome(rows, fee);
+    const transferredAmount = slipCalc.total;
+
     const attendees: UpcomingAttendeeSummary[] = rows.map((a) => {
       const mem = memberMap.get(a.memberId);
+      const isShared = slipCalc.sharedKeys.has(getSlipGroupKey(a));
       return {
         id: a.id,
         sessionId: a.sessionId,
         memberId: a.memberId,
         name: a.nickname || mem?.nickname || mem?.name || "ไม่ระบุ",
-        fullName: mem ? `${mem.name} (${mem.nickname})` : a.nickname || a.memberId,
+        fullName: a.isGuest
+          ? `${a.nickname} (แขก)`
+          : mem
+          ? `${mem.name} (${mem.nickname})`
+          : a.nickname || a.memberId,
         facebook: mem?.facebook || "",
         hasSlip: Boolean(a.slipUrl),
         slipUrl: includePrivateSlips ? a.slipUrl : "",
         attended: a.attended,
         timestamp: a.timestamp,
+        isGuest: Boolean(a.isGuest),
+        slipAmount: includePrivateSlips ? a.slipAmount ?? null : undefined,
+        isSharedSlip: isShared,
       };
     });
 
     const lastWrapped = pastSessions.find((s) => s.isWrappedUp) || pastSessions[0] || null;
     const prevBalance = lastWrapped ? Number(lastWrapped.balance) || 0 : 0;
-    const fee = Number(state.settings.defaultFeePerPerson) || 30;
-    const transferredAmount = roundMoney(upcomingBase.confirmedCount * fee);
 
     const sessionFin = state.finance.filter((f) => f.sessionId === upcomingBase.id);
     const otherIncome = roundMoney(
