@@ -231,7 +231,7 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: "รหัสรายการไม่ถูกต้อง" }, { status: 400 });
     }
 
-    await mutateState((state) => {
+    const res = await mutateState((state) => {
       const idx = state.finance.findIndex((f) => f.id === id);
       if (idx === -1) throw new Error("ไม่พบรายการการเงินนี้");
       const [removed] = state.finance.splice(idx, 1);
@@ -244,6 +244,11 @@ export async function DELETE(req: Request) {
         );
         recalculateBalancesFrom(state, removed.sessionId);
       }
+      return { recordId: removed.id, stateSnapshot: state };
+    });
+
+    await mirrorToGoogleSheet(res.stateSnapshot, "delete_finance", {
+      recordId: res.recordId,
     });
 
     return NextResponse.json({

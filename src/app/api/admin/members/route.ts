@@ -180,13 +180,18 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: "รหัสสมาชิกไม่ถูกต้อง" }, { status: 400 });
     }
 
-    await mutateState((state) => {
+    const res = await mutateState((state) => {
       const m = state.members.find((item) => item.id === id);
       if (!m) throw new Error("ไม่พบสมาชิกนี้");
       if (m.id === admin.memberId) {
         throw new Error("ไม่สามารถลบบัญชีแอดมินที่กำลังใช้งานอยู่ได้");
       }
       state.members = state.members.filter((item) => item.id !== id);
+      return { stateSnapshot: state };
+    });
+
+    await mirrorToGoogleSheet(res.stateSnapshot, "delete_member", {
+      memberId: id,
     });
 
     return NextResponse.json({

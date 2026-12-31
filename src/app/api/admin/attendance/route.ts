@@ -18,20 +18,25 @@ export async function POST(req: Request) {
       if (!sessionId) {
         return NextResponse.json({ error: "รหัสรอบไม่ถูกต้อง" }, { status: 400 });
       }
-      const count = await mutateState((state) => {
-        let updated = 0;
+      const res = await mutateState((state) => {
+        const updatedRecords = [];
         for (const a of state.attendance) {
           if (a.sessionId === sessionId && a.slipUrl && !a.attended) {
             a.attended = true;
-            updated++;
+            updatedRecords.push({ ...a });
           }
         }
-        return updated;
+        return { updatedRecords, stateSnapshot: state };
       });
+      if (res.updatedRecords.length > 0) {
+        await mirrorToGoogleSheet(res.stateSnapshot, "bulk_attendance", {
+          records: res.updatedRecords,
+        });
+      }
       return NextResponse.json({
         success: true,
-        updatedCount: count,
-        message: `เช็คชื่อผู้ที่แนบสลิปแล้วเพิ่ม ${count} คน`,
+        updatedCount: res.updatedRecords.length,
+        message: `เช็คชื่อผู้ที่แนบสลิปแล้วเพิ่ม ${res.updatedRecords.length} คน`,
       });
     }
 
@@ -138,10 +143,16 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: "รหัสการลงชื่อไม่ถูกต้อง" }, { status: 400 });
     }
 
-    await mutateState((state) => {
+    const res = await mutateState((state) => {
       const idx = state.attendance.findIndex((a) => a.id === id);
       if (idx === -1) throw new Error("ไม่พบรายการลงชื่อนี้");
-      state.attendance.splice(idx, 1);
+      const [removed] = state.attendance.splice(idx, 1);
+      return { removed, stateSnapshot: state };
+    });
+
+    await mirrorToGoogleSheet(res.stateSnapshot, "delete_attendance", {
+      sessionId: res.removed.sessionId,
+      memberId: res.removed.memberId,
     });
 
     return NextResponse.json({

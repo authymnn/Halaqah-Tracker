@@ -207,6 +207,11 @@ export async function PATCH(req: Request) {
         mirrorToGoogleSheet(res.stateSnapshot, "wrapup_session", {
           session: res.session,
         }),
+        mirrorToGoogleSheet(res.stateSnapshot, "bulk_attendance", {
+          records: res.stateSnapshot.attendance.filter(
+            (a) => a.sessionId === sessionId
+          ),
+        }),
       ];
       if (sendTelegram) {
         bgTasks.push(
@@ -306,12 +311,17 @@ export async function DELETE(req: Request) {
       return NextResponse.json({ error: "รหัสรอบไม่ถูกต้อง" }, { status: 400 });
     }
 
-    await mutateState((state) => {
+    const res = await mutateState((state) => {
       const idx = state.sessions.findIndex((s) => s.id === sessionId);
       if (idx === -1) throw new Error("ไม่พบรอบนี้");
       state.sessions.splice(idx, 1);
       state.attendance = state.attendance.filter((a) => a.sessionId !== sessionId);
       state.finance = state.finance.filter((f) => f.sessionId !== sessionId);
+      return { stateSnapshot: state };
+    });
+
+    await mirrorToGoogleSheet(res.stateSnapshot, "delete_session", {
+      sessionId,
     });
 
     return NextResponse.json({
