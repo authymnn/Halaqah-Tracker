@@ -49,6 +49,7 @@ export function RegistrationModal({
   const [selectedMember, setSelectedMember] = useState<PublicMember | null>(null);
   const [showDropdown, setShowDropdown] = useState(false);
   const [existingSlip, setExistingSlip] = useState("");
+  const [hasExistingSlip, setHasExistingSlip] = useState(false);
   const [slipUrl, setSlipUrl] = useState("");
   const [slipMeta, setSlipMeta] = useState<SlipMeta | null>(null);
   const [slipAmount, setSlipAmount] = useState("");
@@ -71,6 +72,7 @@ export function RegistrationModal({
       setSearch("");
       setSelectedMember(null);
       setExistingSlip("");
+      setHasExistingSlip(false);
       setSlipUrl("");
       setSlipMeta(null);
       setSlipAmount("");
@@ -101,14 +103,16 @@ export function RegistrationModal({
     setSearch(`${m.facebook || m.nickname} (${m.name})`);
     setShowDropdown(false);
     setExistingSlip("");
+    setHasExistingSlip(false);
     try {
       const res = await fetch(
         `/api/register?sessionId=${sessionId}&memberId=${encodeURIComponent(m.id)}`
       );
       if (res.ok) {
         const json = await res.json();
-        if (json.registered && json.slipUrl) {
-          setExistingSlip(json.slipUrl);
+        if (json.registered && (json.hasSlip || json.slipUrl)) {
+          setHasExistingSlip(true);
+          if (json.slipUrl) setExistingSlip(json.slipUrl);
         }
       }
     } catch {
@@ -372,28 +376,32 @@ export function RegistrationModal({
           )}
 
           {/* Existing slip notice */}
-          {existingSlip && !slipUrl && (
+          {hasExistingSlip && !slipUrl && (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-800 dark:bg-emerald-950/30">
-              <div className="mb-2 flex items-center justify-between">
+              <div className="flex items-center justify-between">
                 <span className="text-xs font-medium text-emerald-800 dark:text-emerald-300">
                   คุณแนบสลิปไว้แล้วในรอบนี้
                 </span>
-                <button
-                  type="button"
-                  onClick={() => onPreviewImage(existingSlip, "สลิปที่แนบไว้แล้ว")}
-                  className="text-xs font-semibold text-emerald-700 underline dark:text-emerald-400"
-                >
-                  ดูรูปเต็ม
-                </button>
+                {existingSlip && (
+                  <button
+                    type="button"
+                    onClick={() => onPreviewImage(existingSlip, "สลิปที่แนบไว้แล้ว")}
+                    className="text-xs font-semibold text-emerald-700 underline dark:text-emerald-400"
+                  >
+                    ดูรูปเต็ม
+                  </button>
+                )}
               </div>
-              <div className="h-28 overflow-hidden rounded-lg border border-emerald-200 bg-white dark:border-neutral-700 dark:bg-neutral-900">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={toClientPreviewUrl(existingSlip)}
-                  alt="สลิปเดิม"
-                  className="h-full w-full object-contain"
-                />
-              </div>
+              {existingSlip && (
+                <div className="mt-2 h-28 overflow-hidden rounded-lg border border-emerald-200 bg-white dark:border-neutral-700 dark:bg-neutral-900">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={toClientPreviewUrl(existingSlip)}
+                    alt="สลิปเดิม"
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+              )}
               <p className="mt-1 text-[11px] text-slate-500">
                 * แนบรูปใหม่ด้านล่างเพื่อเปลี่ยนสลิปได้ทันที
               </p>

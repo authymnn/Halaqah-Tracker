@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getAdminSession } from "@/lib/auth";
 import {
   getBangkokTimestamp,
   mutateState,
@@ -18,18 +19,28 @@ export async function GET(req: Request) {
     return NextResponse.json({ registered: false, slipUrl: "", slipPreviewUrl: "" });
   }
 
-  const state = await readState(true);
+  const [state, adminSession] = await Promise.all([
+    readState(true),
+    getAdminSession(),
+  ]);
   const existing = state.attendance.find(
     (a) => a.sessionId === sessionId && a.memberId === memberId
   );
   if (!existing) {
-    return NextResponse.json({ registered: false, slipUrl: "", slipPreviewUrl: "" });
+    return NextResponse.json({
+      registered: false,
+      hasSlip: false,
+      slipUrl: "",
+      slipPreviewUrl: "",
+    });
   }
+  const isAdmin = Boolean(adminSession);
   return NextResponse.json({
     registered: true,
     id: existing.id,
-    slipUrl: existing.slipUrl || "",
-    slipPreviewUrl: toPreviewImageUrl(existing.slipUrl || ""),
+    hasSlip: Boolean(existing.slipUrl),
+    slipUrl: isAdmin ? existing.slipUrl || "" : "",
+    slipPreviewUrl: isAdmin ? toPreviewImageUrl(existing.slipUrl || "") : "",
     attended: existing.attended,
     timestamp: existing.timestamp,
   });

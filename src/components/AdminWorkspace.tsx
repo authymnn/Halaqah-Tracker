@@ -914,6 +914,9 @@ export function AdminWorkspace({
     String(defaultSessionId || "all")
   );
   const [financeRecords, setFinanceRecords] = useState<FinanceRecord[]>([]);
+  const [finSessionSlipIncome, setFinSessionSlipIncome] = useState<number | null>(
+    null
+  );
   const [loadingFin, setLoadingFin] = useState(false);
   const [feePerPerson, setFeePerPerson] = useState(
     String(data.settings.defaultFeePerPerson || 30)
@@ -928,13 +931,26 @@ export function AdminWorkspace({
   const loadFinanceRecords = useCallback(async (filter: string) => {
     setLoadingFin(true);
     try {
-      const res = await fetch(
-        `/api/admin/finance?sessionId=${encodeURIComponent(filter)}`,
-        { cache: "no-store" }
-      );
-      if (res.ok) {
-        const json = await res.json();
+      const sid = Number(filter);
+      const [finRes, sessRes] = await Promise.all([
+        fetch(`/api/admin/finance?sessionId=${encodeURIComponent(filter)}`, {
+          cache: "no-store",
+        }),
+        sid && !isNaN(sid)
+          ? fetch(`/api/sessions/${sid}`, { cache: "no-store" })
+          : Promise.resolve(null),
+      ]);
+      if (finRes.ok) {
+        const json = await finRes.json();
         setFinanceRecords(json.records || []);
+      }
+      if (sessRes && sessRes.ok) {
+        const sj = await sessRes.json();
+        setFinSessionSlipIncome(
+          typeof sj.computedSlipIncome === "number" ? sj.computedSlipIncome : null
+        );
+      } else {
+        setFinSessionSlipIncome(null);
       }
     } finally {
       setLoadingFin(false);
@@ -961,7 +977,11 @@ export function AdminWorkspace({
       return;
     }
     const fee = Number(feePerPerson) || 0;
-    const total = financeSessionSummary.confirmedCount * fee;
+    const defaultFee = Number(data.settings.defaultFeePerPerson) || 30;
+    const total =
+      fee === defaultFee && finSessionSlipIncome !== null
+        ? finSessionSlipIncome
+        : financeSessionSummary.confirmedCount * fee;
     if (total <= 0) {
       onToast("error", "ยังไม่มีผู้แนบสลิปยืนยันในรอบนี้");
       return;
@@ -1958,8 +1978,12 @@ export function AdminWorkspace({
                     <b className="text-base text-emerald-700 dark:text-emerald-400">
                       ฿
                       {(
-                        financeSessionSummary.confirmedCount *
-                        (Number(feePerPerson) || 0)
+                        (Number(feePerPerson) || 0) ===
+                          (Number(data.settings.defaultFeePerPerson) || 30) &&
+                        finSessionSlipIncome !== null
+                          ? finSessionSlipIncome
+                          : financeSessionSummary.confirmedCount *
+                            (Number(feePerPerson) || 0)
                       ).toLocaleString()}
                     </b>
                   </span>
