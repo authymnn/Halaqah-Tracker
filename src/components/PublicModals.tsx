@@ -191,11 +191,11 @@ export function RegistrationModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-4"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[94vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-emerald-900/10 bg-white shadow-2xl sm:rounded-2xl dark:border-neutral-800 dark:bg-neutral-900"
+        className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-emerald-900/10 bg-white shadow-2xl dark:border-neutral-800 dark:bg-neutral-900"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -522,12 +522,16 @@ export function QuickSlipModal({
   const [selectedMemberId, setSelectedMemberId] = useState<string>("");
   const [showAll, setShowAll] = useState(false);
   const [uploadedUrl, setUploadedUrl] = useState("");
+  const [slipMeta, setSlipMeta] = useState<SlipMeta | null>(null);
+  const [slipAmount, setSlipAmount] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (open) {
       setSelectedMemberId(initialMemberId || "");
       setUploadedUrl("");
+      setSlipMeta(null);
+      setSlipAmount("");
       setShowAll(false);
     }
   }, [open, initialMemberId]);
@@ -541,24 +545,27 @@ export function QuickSlipModal({
     (a) => a.memberId === selectedMemberId
   );
 
-  async function handleInstantConfirm(url: string, meta?: SlipMeta | null) {
-    if (!selectedAttendee || !up) return;
+  async function handleConfirmSlip() {
+    if (!selectedAttendee || !up || !uploadedUrl) return;
     setSaving(true);
     try {
+      const parsedSlipAmt =
+        slipAmount.trim() !== "" &&
+        !isNaN(Number(slipAmount)) &&
+        Number(slipAmount) >= 0
+          ? Number(slipAmount)
+          : undefined;
       const res = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           sessionId: up.id,
           memberId: selectedAttendee.memberId,
-          slipUrl: url,
-          slipAmount:
-            meta?.parsed && meta.amount !== null && meta.amount > 0
-              ? meta.amount
-              : undefined,
-          slipRef: meta?.refCode || "",
-          slipSender: meta?.senderName || "",
-          slipTransferTime: meta?.transferTime || "",
+          slipUrl: uploadedUrl,
+          slipAmount: parsedSlipAmt,
+          slipRef: slipMeta?.refCode || "",
+          slipSender: slipMeta?.senderName || "",
+          slipTransferTime: slipMeta?.transferTime || "",
           mode: "late_slip",
         }),
       });
@@ -580,21 +587,21 @@ export function QuickSlipModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-sm sm:p-4"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-emerald-900/10 bg-white shadow-2xl sm:rounded-2xl dark:border-neutral-800 dark:bg-neutral-900"
+        className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-emerald-900/10 bg-white shadow-2xl dark:border-neutral-800 dark:bg-neutral-900"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-neutral-800">
           <div>
             <h3 className="flex items-center gap-2 text-lg font-semibold text-emerald-950 dark:text-emerald-300">
               <Receipt className="h-5 w-5 text-amber-500" />
-              แนบสลิปยืนยันทันที
+              แนบสลิปยืนยัน
             </h3>
             <p className="text-xs text-slate-500 dark:text-neutral-400">
-              เลือกชื่อแล้วแนบรูป ระบบอัปโหลดและยืนยันให้อัตโนมัติทันที
+              เลือกชื่อ แนบสลิป ตรวจสอบรูปและยอดเงิน แล้วกดยืนยัน
             </p>
           </div>
           <button
@@ -642,6 +649,8 @@ export function QuickSlipModal({
                       onClick={() => {
                         setSelectedMemberId(u.memberId);
                         setUploadedUrl("");
+                        setSlipMeta(null);
+                        setSlipAmount("");
                       }}
                       className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition ${
                         active
@@ -692,16 +701,90 @@ export function QuickSlipModal({
               <InstantSlipUploader
                 folder="slips"
                 value={uploadedUrl}
-                onChange={setUploadedUrl}
-                onUploaded={handleInstantConfirm}
+                onChange={(url) => {
+                  setUploadedUrl(url);
+                  if (!url) {
+                    setSlipMeta(null);
+                    setSlipAmount("");
+                  }
+                }}
+                onSlipMeta={(meta) => {
+                  setSlipMeta(meta);
+                  if (meta.parsed && meta.amount !== null && meta.amount > 0) {
+                    setSlipAmount(String(meta.amount));
+                  }
+                }}
                 onPreview={(u) => onPreviewImage(u, `สลิปของ ${selectedAttendee.name}`)}
                 disabled={saving}
-                label="แตะเลือกรูปสลิป (อัปโหลด + ยืนยันทันที!)"
-                hint="เมื่อเลือกรูป ระบบจะอัปโหลดและบันทึกยืนยันชื่อให้คุณทันทีไม่ต้องกดปุ่มซ้ำ"
+                label="แตะเลือกรูปสลิป (ตรวจสอบรูปและยอดก่อนกดยืนยัน)"
+                hint="เมื่ออัปโหลดเสร็จ กรุณาตรวจรูปสลิปและยอดเงินด้านล่างแล้วกดปุ่มยืนยัน"
               />
+
+              {uploadedUrl && (
+                <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/25">
+                  {slipMeta?.parsed &&
+                    slipMeta.amount !== null &&
+                    slipMeta.amount > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-emerald-800 dark:text-emerald-300">
+                        <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                        <span>
+                          อ่านยอดสลิปได้: <b>฿{slipMeta.amount.toLocaleString()}</b>
+                        </span>
+                        {slipMeta.refCode && (
+                          <span className="rounded bg-white/80 px-1.5 py-0.5 font-mono text-[10px] text-slate-600 dark:bg-neutral-900 dark:text-neutral-300">
+                            Ref: {slipMeta.refCode.slice(-8)}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-medium text-slate-700 dark:text-neutral-300">
+                      ยอดโอนจริงในสลิป (บาท)
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={slipAmount}
+                      onChange={(e) => setSlipAmount(e.target.value)}
+                      placeholder={String(data.settings.defaultFeePerPerson || 30)}
+                      className="h-8 w-28 rounded-lg border border-slate-300 bg-white px-2.5 text-right text-sm font-medium outline-none focus:border-emerald-600 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-neutral-400">
+                    * หากโอนรวมกับเพื่อน/มาด้วยกัน สามารถใช้สลิปเดียวกันได้ ระบบจะไม่นับยอดซ้ำ
+                  </p>
+                </div>
+              )}
             </div>
           )}
         </div>
+
+        {/* Footer Confirm Button */}
+        {selectedAttendee && (
+          <div className="border-t border-slate-100 bg-slate-50/70 p-4 dark:border-neutral-800 dark:bg-neutral-950/60">
+            <button
+              type="button"
+              disabled={saving || !uploadedUrl}
+              onClick={() => void handleConfirmSlip()}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 py-3 text-base font-medium text-white shadow-md transition hover:bg-emerald-900 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-400"
+            >
+              {saving ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  กำลังบันทึกยืนยัน...
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="h-5 w-5" />
+                  {uploadedUrl
+                    ? `ยืนยันส่งสลิปของ ${selectedAttendee.name}`
+                    : "กรุณาแนบรูปสลิปก่อนกดยืนยัน"}
+                </>
+              )}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
